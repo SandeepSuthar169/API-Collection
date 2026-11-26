@@ -3,7 +3,9 @@ import  { FWrateLimiter }  from "@/limiter/fixedWindow";
 import { SLrateLimiter } from "@/limiter/SlidingWindow";
 import {
     createAvatars,
+    getAllAvatars,
     getAvatarById,
+    getRamdomAvatar
 } from "@/controllers/app/avatar/avtar.controller";
 import { uploadImage } from "@/middlewares/uploadImage.middleware";
 
@@ -23,18 +25,15 @@ const router = express.Router();
 
 router
   .route("/")
-  .post(FXlimiter, uploadImage, createAvatars);
-
+  .post(FXlimiter, uploadImage, createAvatars)
+  .get(SLlimiter, getAllAvatars);                  // e.g. http://localhost:PORT/api/v1/avatars?page=1&limit=10
+  
 router
     .route("/:id")
-    .get(SLlimiter, getAvatarById)           // e.g.  http://localhost:PORT/api/v1/todos/e5049973-a748-49d8-8160-a0b91d7ac3a8
-//     .delete(FXlimiter, deleteTodo)         // e.g.  http://localhost:PORT/api/v1/todos/bbafc088-4c4f-487a-97b0-0fb6168dd31e
-//     .patch(FXlimiter ,updateTodo)          // e.g.  http://localhost:PORT/api/v1/toggle/status/7d7005d6-7c73-4829-b498-1c1a49a7498a
+    .get(SLlimiter, getAvatarById)                 // e.g.  http://localhost:PORT/api/v1/avatars/e5049973-a748-49d8-8160-a0b91d7ac3a8
 
-// router
-//     .route("/toggle/status/:id")
-//     .patch(FXlimiter, toggleTodo)          // e.g.  http://localhost:PORT/api/v1/todos/024ba60d-3798-4b1f-91dc-aa8a8a72f7b9
-
-
+router
+    .route("/r-avatar/random")
+    .get(SLlimiter, getRamdomAvatar)               // e.g. http://localhost:PORT/api/v1/avatars/r-avatar/random?categories=Clay
 
 export default router;

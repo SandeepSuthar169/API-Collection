@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export interface Avatar {
-    id: number;
+    id: string;
     image: string;
     image_name: string
     categories: string;
@@ -36,3 +36,9 @@ export const getAvatarQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(10),
 });
 
+// validators/avatar.validate.ts
+export const randomAvatarQuerySchema = z.object({
+  categories: z.enum(avatarCategories).optional(),
+});
+
+export type RandomAvatarQuery = z.infer<typeof randomAvatarQuerySchema>;

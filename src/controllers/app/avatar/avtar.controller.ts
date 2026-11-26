@@ -8,9 +8,9 @@ import { asyncHandler } from "@/middlewares/asyncHandler.middleware";
 import { 
     avatarParamsSchema, 
     createAvatarBodySchema,
-    avatarCategories,
     getAvatarQuerySchema, 
-    type Avatar 
+    randomAvatarQuerySchema,
+    type Avatar, 
 } from "@/validation/app/avatars/avatara.validation";
 import { uploadedImage } from "@/middlewares/uploadImage.middleware";
 import { success } from "zod";
@@ -70,7 +70,7 @@ export const createAvatars = asyncHandler(async (req: Request, res: Response) =>
 });
 
 export const getAvatarById = asyncHandler (async (req: Request, res: Response) => {
-    try {
+    // try {
         const parsed = avatarParamsSchema.safeParse(req.params);
 
         if (!parsed.success) throw new AppError("Invalid avatar id", 400);       
@@ -100,17 +100,17 @@ export const getAvatarById = asyncHandler (async (req: Request, res: Response) =
           data: result.rows[0]
         })
 
-    } catch (error) {
-      console.error(error);
-      throw new AppError("Internal server Error", 500)
+    // } catch (error) {
+    //   console.error(error);
+    //   throw new AppError("Internal server Error", 500)
 
-    }
+    // }
 })
 
 
 export const getAllAvatars = asyncHandler (async (req: Request, res: Response) => {
-  try {
-    const parsed = getAvatarQuerySchema.safeParse(req.body);
+  // try {
+    const parsed = getAvatarQuerySchema.safeParse(req.query);
 
     if (!parsed.success) throw new AppError("Invalid pagination parameters", 400);
 
@@ -125,21 +125,21 @@ export const getAllAvatars = asyncHandler (async (req: Request, res: Response) =
             image_name,
             categories,
             "createdAt"
-        FROM avatas
+        FROM avatars
         ORDER BY Id DESC
         LIMIT $1 offset $2`,
         [limit, offset]
       ),
-      pool.query<{ count: string }>(`SELECT COUNT(*) FROM avatas`)
+      pool.query<{ count: string }>(`SELECT COUNT(*) FROM avatars`)
     ])
 
     const total = parseInt(countResult.rows[0]?.count ?? "0", 10)
 
-    logger.info("Avatas fetched", { page,limit, return: avatarsResult.rowCount });
+    logger.info("avatars fetched", { page,limit, return: avatarsResult.rowCount });
 
     res.status(200).json({
       success: true,
-      message: "Avatas fetched successfully",
+      message: "avatars fetched successfully",
       data: avatarsResult.rows,
       meta: {
         page,
@@ -150,9 +150,51 @@ export const getAllAvatars = asyncHandler (async (req: Request, res: Response) =
         hasPrevPage: page > 1,
       }
     })
-    
-  } catch (error) {
-    console.error(error);
-    throw new AppError("Internal server error", 500)
-  }
+
+  // } catch (error) {
+  //   console.error(error);
+  //   throw new AppError("Internal server error", 500)
+  // }
 }) 
+
+
+export const getRamdomAvatar = asyncHandler (async (req: Request, res: Response) => {
+  // try {
+    const parsed = randomAvatarQuerySchema.safeParse(req.query);
+
+    if(!parsed.success) throw new AppError(parsed.error.issues[0]?.message ?? "Invalid query parameters", 400);
+
+    const { categories } = parsed.data
+  
+    const result = await pool.query<Avatar>(`
+      SELECT 
+        id,
+        image,
+        image_name,
+        categories,
+        "createdAt"
+      FROM avatars
+      WHERE ($1::text IS NULL OR categories = $1)
+      ORDER BY random()
+      LIMIT 1`,
+      [categories ?? null]
+    )
+
+    if(!result.rows[0]) throw new AppError(
+      categories ? `No avatar found in "${categories}"`: "No avatars found", 
+      400
+    )
+
+    res.setHeader("Cache-Control", "no-store");
+
+    res.status(200).json({
+      success: true,
+      message: "Random avatar fetched successfully",
+      data: result.rows[0]
+    })
+      
+  // } catch (error) {
+  //   console.error(error);
+  //   throw new AppError("Internal server error", 500)
+  // }
+})
