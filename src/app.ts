@@ -27,7 +27,7 @@ app.use(
     stream: { write: (message) => logger.http(message.trim()) },
   })
 );
-app.use(express.json({ limit: "5mb" })); 
+app.use(express.json({ limit: "50kb" })); 
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api/v1/todos", todoRoutes)

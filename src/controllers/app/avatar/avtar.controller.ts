@@ -5,7 +5,11 @@ import type { Request, Response } from "express";
 import { AppError } from "@/utiles/error.utiles";
 import type { UploadApiResponse } from "cloudinary";
 import { asyncHandler } from "@/middlewares/asyncHandler.middleware";
-import { avatarParamsSchema, createAvatarBodySchema, type Avatar } from "@/validation/app/avatars/avatara.validation";
+import { 
+    avatarParamsSchema, 
+    createAvatarBodySchema, 
+    type Avatar 
+} from "@/validation/app/avatars/avatara.validation";
 
 
 export const createAvatars = asyncHandler (async (req: Request, res: Response) => {
