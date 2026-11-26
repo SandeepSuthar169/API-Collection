@@ -4,17 +4,17 @@ CREATE TABLE todos (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     title TEXT NOT NULL,
     description TEXT DEFAULT NULL,
-    "isComplete" BOOLEAN DEFAULT FALSE,
-    "createdAt" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    "is_Complete" BOOLEAN DEFAULT FALSE,
+    "created_At" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 )
 
 -- Avatar Table
 CREATE TABLE avatars (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    image TEXT NOT NULL,
+    image_url TEXT NOT NULL,
     image_name TEXT NOT NULL,
     categories TEXT NOT NULL,
-    "createdAt" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    "created_At" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT valid_avatar_category CHECK (
         categories IN (
@@ -25,4 +25,20 @@ CREATE TABLE avatars (
             'Thumbs'
         )
     )
+)
+
+
+-- Announcement Banner Table 
+CREATE TABLE announcement_banner (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title TEXT NOT NULL,
+    subtitle TEXT,
+    price DECIMAL(10, 2),
+    "eventDate" TIMESTAMPTZ,
+    links JSONB NOT NULL DEFAULT '[]'::jsonb,   -- [{ "label": "Buy now", "url": "https://..." }]
+    "is_Active" BOOLEAN NOT NULL DEFAULT TRUE,
+    "starts_At" TIMESTAMPTZ,
+    "ends_At" TIMESTAMPTZ,
+    "created_at" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 )

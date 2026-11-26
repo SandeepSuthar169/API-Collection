@@ -1,6 +1,6 @@
 import express from "express";
-import  { FWrateLimiter }  from "@/limiter/fixedWindow";
-import { SLrateLimiter } from "@/limiter/SlidingWindow";
+import  { FXlimiter }  from "@/limiter/fixedWindow";
+import { SLlimiter } from "@/limiter/SlidingWindow";
 import {
     createAvatars,
     getAllAvatars,
@@ -9,17 +9,7 @@ import {
 } from "@/controllers/app/avatar/avtar.controller";
 import { uploadImage } from "@/middlewares/uploadImage.middleware";
 
-export const FXlimiter = FWrateLimiter({
-    windowMs: 15 * 60 * 1000,
-    max: 100,
-    message: "Too many attempts, try again in 15 minutes"
-})
 
-export const SLlimiter = SLrateLimiter({
-    windowMs: 15 * 60 * 1000,
-    max: 100,
-    message: "Too many attempts, try again in 15 minutes"
-})
 
 const router = express.Router();
 
@@ -30,7 +20,7 @@ router
   
 router
     .route("/:id")
-    .get(SLlimiter, getAvatarById)                 // e.g.  http://localhost:PORT/api/v1/avatars/e5049973-a748-49d8-8160-a0b91d7ac3a8
+    .get(SLlimiter, getAvatarById)                 // e.g.  http://localhost:PORT/api/v1/avatars/e50473-a748-49d8-8160-a0b91d7ac3a8
 
 router
     .route("/r-avatar/random")

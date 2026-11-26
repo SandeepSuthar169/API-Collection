@@ -76,3 +76,10 @@ export const SLrateLimiter = ({
     next();
   };
 };
+
+
+export const SLlimiter = SLrateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+    message: "Too many attempts, try again in 15 minutes"
+})
