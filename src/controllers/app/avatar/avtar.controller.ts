@@ -7,100 +7,75 @@ import type { UploadApiResponse } from "cloudinary";
 import { asyncHandler } from "@/middlewares/asyncHandler.middleware";
 import { 
     avatarParamsSchema, 
-    createAvatarBodySchema, 
+    createAvatarBodySchema,
+    avatarCategories,
+    getAvatarQuerySchema, 
     type Avatar 
 } from "@/validation/app/avatars/avatara.validation";
+import { uploadedImage } from "@/middlewares/uploadImage.middleware";
+import { success } from "zod";
 
 
-export const createAvatars = asyncHandler (async (req: Request, res: Response) => {
+export const createAvatars = asyncHandler(async (req: Request, res: Response) => {
+
+  const parsedBody = createAvatarBodySchema.safeParse(req.body);
+  
+  if (!parsedBody.success) {
+    throw new AppError(parsedBody.error.issues[0]?.message ?? "Invalid request body", 400);
+  }
+  
+  if (!req.file) throw new AppError("Image is required", 400);
+
+  const { categories, image_name } = parsedBody.data;
+
+  let uploaded: UploadApiResponse;
+  
+  try {
+    uploaded = await uploadedImage(req.file.buffer, `avatars/${categories.toLowerCase()}`);
+  } catch (error) {
+    logger.error(`Cloudinary upload failed: ${error instanceof Error ? error.message : String(error)}`);
+    throw new AppError("Failed to upload avatar image", 502);
+  }
+
+  const client = await pool.connect();
+  
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [categories]);
+
+    const result = await client.query<Avatar>(
+      `INSERT INTO avatars (image, image_name, categories)
+       VALUES ($1, $2, $3)
+       RETURNING id, image, image_name, categories, "createdAt"`,
+      [uploaded.secure_url, image_name, categories],
+    );
+
+    await client.query("COMMIT");
+
+    logger.info(`Avatar created: id=${result.rows[0]?.id}, category=${categories}`);
+
+    res.status(201).json({
+      success: true,
+      message: "Avatar created successfully",
+      data: result.rows[0],
+    });
+  } catch (error) {
+   
+    await client.query("ROLLBACK");
+    logger.error(`Avatar insert failed: ${error instanceof Error ? error.message : String(error)}`);
+    throw new AppError("Failed to save avatar", 500);
+  } finally {
+    client.release(); // always give the connection back to the pool
+  }
+});
+
+export const getAvatarById = asyncHandler (async (req: Request, res: Response) => {
     try {
-        // validation body        
-        const parsed = createAvatarBodySchema.safeParse(req.body);
-
-        if(!parsed.success) throw new AppError("Invalid request body", 400)
-
-        const { categories, image, image_name } = parsed.data
-
-        let uploaded: UploadApiResponse;
-        
-        //Upload image to cloudinary 
-        try {
-            uploaded = await cloudinary.uploader.upload(image, 
-                {
-                    folder: `avatars/${categories.toLowerCase()}`,
-                    resource_type: "image",            
-                }
-            )
-        } catch (error) {
-            logger.error(
-                `Cloudinary upload failed: ${
-                error instanceof Error ? error.message : String(error)}`
-            );
-            throw new AppError("Failed to upload avatar image", 502)
-        }
-
-
-        const client = await pool.connect()
-
-        try {
-            await client.query("BEGIN")
-
-            await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [categories]);
-
-            const result = await pool.query<Avatar>(`
-                INSERT INTO avatars (
-                    image,
-                    image_name,
-                    categories
-                )
-                VALUES ($1, $2, $3)
-                RETURNING 
-                        id,
-                        image,
-                        image_name,
-                        categories,
-                        "createdAt"`, 
-                        [
-                            uploaded.secure_url, 
-                            image_name, 
-                            categories
-                        ]
-            )
-            
-            await client.query("COMMIT")
-
-            logger.info(
-                `Avatar created: id=${result.rows[0]?.id}, category=${categories}, number=${result.rows[0]?.id}`
-            )
-
-            res.status(200).json({
-                success: true,
-                message: "Avatar created successfully",
-                data: result.rows[0],
-            })
-
-        } catch (error) {
-            await client.query("ROLLBACK");
-            logger.error(
-                `Avatar insert failed: ${error instanceof Error ? error.message : String(error)}`
-            );
-        
-            throw new AppError("Failed to save avatar", 500);
-        }
-    } catch (error) {
-        console.error(error);
-        throw new AppError("Internal server error", 500)
-    }
-})
-
-export const avatarGetById = asyncHandler (async (req: Request, res: Response) => {
-    try {
-
         const parsed = avatarParamsSchema.safeParse(req.params);
 
-        if (!parsed.success) throw new AppError("Invalid category or number", 400);       
+        if (!parsed.success) throw new AppError("Invalid avatar id", 400);       
         
-        const { category, number } = parsed.data
+        const { id } = parsed.data
 
         const result = await pool.query<Avatar>(`
             SELECT 
@@ -109,12 +84,75 @@ export const avatarGetById = asyncHandler (async (req: Request, res: Response) =
                 image_name, 
                 categories, 
                 "createdAt"
-            `, [
-                category, number
-            ])
+            FROM avatars
+            WHERE id = $1
+        `, [id])
+
+        const avatar = result.rows[0]
+
+        if(!avatar) throw new AppError("Avatar not found", 400)
+        
+        logger.info("Avatar Fetched", {avatarId: id})
+
+        res.status(200).json({
+          success: true,
+          message: "Avatar fetched successfully",
+          data: result.rows[0]
+        })
 
     } catch (error) {
-        console.error(error);
-        
+      console.error(error);
+      throw new AppError("Internal server Error", 500)
+
     }
 })
+
+
+export const getAllAvatars = asyncHandler (async (req: Request, res: Response) => {
+  try {
+    const parsed = getAvatarQuerySchema.safeParse(req.body);
+
+    if (!parsed.success) throw new AppError("Invalid pagination parameters", 400);
+
+    const {page, limit} = parsed.data;
+    const offset = (page - 1) * limit
+
+    const [avatarsResult, countResult] = await Promise.all([
+      pool.query<Avatar>(
+        `SELECT
+            id,
+            image,
+            image_name,
+            categories,
+            "createdAt"
+        FROM avatas
+        ORDER BY Id DESC
+        LIMIT $1 offset $2`,
+        [limit, offset]
+      ),
+      pool.query<{ count: string }>(`SELECT COUNT(*) FROM avatas`)
+    ])
+
+    const total = parseInt(countResult.rows[0]?.count ?? "0", 10)
+
+    logger.info("Avatas fetched", { page,limit, return: avatarsResult.rowCount });
+
+    res.status(200).json({
+      success: true,
+      message: "Avatas fetched successfully",
+      data: avatarsResult.rows,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: offset + avatarsResult.rows.length < total,
+        hasPrevPage: page > 1,
+      }
+    })
+    
+  } catch (error) {
+    console.error(error);
+    throw new AppError("Internal server error", 500)
+  }
+}) 

@@ -2,7 +2,7 @@
 --  Todo Table
 CREATE TABLE todos (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    title VARCHAR(255) NOT NULL,
+    title TEXT NOT NULL,
     description TEXT DEFAULT NULL,
     "isComplete" BOOLEAN DEFAULT FALSE,
     "createdAt" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -10,10 +10,10 @@ CREATE TABLE todos (
 
 -- Avatar Table
 CREATE TABLE avatars (
-    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     image TEXT NOT NULL,
-    image_name VARCHAR(255) NOT NULL,
-    categories VARCHAR(100) NOT NULL,
+    image_name TEXT NOT NULL,
+    categories TEXT NOT NULL,
     "createdAt" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT valid_avatar_category CHECK (
