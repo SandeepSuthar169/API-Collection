@@ -1,0 +1,66 @@
+Simple CRUD
+- Announcement Banner [DONE]
+- Todo [DONE]
+- Changelog / "What's New": versioned posts, draft/publish state, and an unread badge per user.
+- Bookmarks with tags: many-to-many relations and search.
+
+Files and media
+- Avatars: presigned uploads, file type/size validation, image resizing, and cleaning up old files., [DONE]
+- Document vault: private files with expiring signed download links.
+
+Concurrency and correctness
+- Polls/voting: one vote per user (unique constraints) and idempotency.
+- Booking/reservations: prevent double booking with transactions and locking.
+- Likes/reactions: counters under race conditions.
+- Coupon/invite codes: usage limits and expiry.
+
+Infrastructure patterns
+- URL shortener: ID generation, redirects, and click analytics.
+- Rate limiter service: token bucket or sliding window with Redis.
+- Feature flags: percentage rollouts, user targeting, and caching.
+- Leaderboard: Redis sorted sets.
+
+Auth and access
+- Auth service: JWT plus refresh tokens, password reset, and email verification.
+- RBAC / permissions: roles, policies, and middleware.
+
+
+User-facing features
+- Cookie consent / preferences: store per-user settings, versioned consent records, and defaults.
+- Feedback / bug report form: validation, attachments, status workflow (new → triaged → resolved).
+- Newsletter subscribe: double opt-in, unsubscribe tokens, and duplicate handling.
+- Waitlist with referral codes: position tracking, referral bump, and unique code generation.
+- FAQ / help center: categories, full-text search, and helpful/not-helpful votes.
+- Testimonials / reviews: moderation queue, ratings aggregate, and one review per user.
+- Comments with replies: nested threads, soft delete, and pagination.
+- Notes app: pinning, archiving, search, and sharing via a public link.
+
+Data and content
+- Blog / CMS API: drafts, slugs, scheduled publish, and tags.
+- Link-in-bio page: user slug, ordered links, and click counts.
+- Quote of the day: scheduled rotation with a cached response.
+- Recently viewed / history: capped lists, dedupe, and TTL cleanup.
+- Saved searches: store filters and re-run them.
+- Import/export CSV: file parsing, row-level validation, and a partial-failure report.
+
+Business-style backends
+- Shopping cart: price snapshot, quantity rules, and merging a guest cart on login.
+- Coupon engine: percent/flat discounts, usage caps, and expiry.
+- Subscription / plan limits: free vs pro quotas and usage metering.
+- Invoice generator: sequential numbering, PDF output, and tax calculation.
+- Appointment slots: availability windows, timezone handling, and no overlap.
+- Inventory tracker: stock movements ledger, low-stock alerts, and no negative stock.
+
+Dev/platform tools
+
+- API key manager: hashed keys, scopes, rotation, and per-key rate limits.
+- Health check / status page: uptime pings, incident history, and a public status endpoint.
+- Request logger / analytics: middleware, aggregation queries, and top endpoints.
+- Mock API / JSON server: user-defined endpoints stored in a database.
+- Env/config store: encrypted secrets, versions, and rollback.
+- Pastebin: expiring pastes, syntax language, and a burn-after-read option.
+
+Real-time
+- Live notifications: WebSockets or SSE with read/unread state.
+- Online presence: who's online, heartbeat, and last seen.
+- Simple chat rooms: message history, typing indicator, and paginatio
