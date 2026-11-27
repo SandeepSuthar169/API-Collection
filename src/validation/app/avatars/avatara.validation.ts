@@ -2,10 +2,10 @@ import { z } from "zod";
 
 export interface Avatar {
     id: string;
-    image: string;
+    image_url: string;
     image_name: string
     categories: string;
-    createdAt: Date;
+    created_At: Date;
 };
 
 

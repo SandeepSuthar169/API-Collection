@@ -34,7 +34,7 @@ CREATE TABLE announcement_banner (
     title TEXT NOT NULL,
     subtitle TEXT,
     price DECIMAL(10, 2),
-    "eventDate" TIMESTAMPTZ,
+    "event_Date" TIMESTAMPTZ,
     links JSONB NOT NULL DEFAULT '[]'::jsonb,   -- [{ "label": "Buy now", "url": "https://..." }]
     "is_Active" BOOLEAN NOT NULL DEFAULT TRUE,
     "starts_At" TIMESTAMPTZ,

@@ -4,8 +4,8 @@ export interface Todo {
   id: string;
   title: string;
   description: string | null;
-  isComplete: boolean;
-  createdAt: Date;
+  is_Complete: boolean;
+  created_At: Date;
 }
 // For Todo Schema get ALL Todos --------------------------------
 export const getTodosQuerySchema = z.object({
@@ -22,7 +22,7 @@ export const todoParamsSchema = z.object({
 export const createTodoBodySchema = z.object({
   title: z.string().min(1, "Title is required").max(255, "Title must be at most 255 characters"),
   description: z.string().min(1).nullish(),
-  isComplete: z.boolean().default(false),
+  is_Complete: z.boolean().default(false),
 })
 
 export type CreteTodoInput = z.infer<typeof createTodoBodySchema>
@@ -32,7 +32,7 @@ export const updateTodoBodySchema = z
   .object({
     title: z.string().min(1).max(255),
     description: z.string().min(1).nullish(),
-    isComplete: z.boolean(),
+    is_Complete: z.boolean(),
   })
   .partial()
   .refine((data) => Object.keys(data).length > 0, {
@@ -43,7 +43,7 @@ export type UpdateTodoInput = z.infer<typeof updateTodoBodySchema>
 
 // For Todo Schema Toggle Todo --------------------------------
 export const toggleTodoBodySchema = z.object({
-    isComplete: z.boolean(),
+    is_Complete: z.boolean(),
 })
 
 export type toggleTodoInput = z.infer<typeof toggleTodoBodySchema> 

@@ -27,8 +27,8 @@ export const getAllTodos = asyncHandler(async (req: Request, res: Response) => {
                 id,
                 title,
                 description, 
-                "isComplete", 
-                "createdAt"
+                "is_Complete", 
+                "created_At"
           FROM todos
           ORDER BY id DESC
           LIMIT $1 OFFSET $2`,
@@ -76,8 +76,8 @@ export const getTodoById = asyncHandler (async (req: Request, res: Response)=> {
               id,
               title,
               description, 
-              "isComplete", 
-              "createdAt"
+              "is_Complete", 
+              "created_At"
         FROM todos
         WHERE id = $1
         `, [id]
@@ -110,25 +110,25 @@ export const createTodo = asyncHandler (async (req: Request, res: Response) => {
             );
           }
 
-        const { title, description, isComplete } = parsed.data;
+        const { title, description, is_Complete } = parsed.data;
 
         const result = await pool.query<Todo>(
           `INSERT INTO todos (
               title,
               description,
-              "isComplete"
+              "is_Complete"
           )
           VALUES ($1, $2, $3)
           RETURNING
               id,
               title,
               description,
-              "isComplete",
-              "createdAt"`,
+              "is_Complete",
+              "created_At"`,
           [
             title,
             description ?? null,
-            isComplete
+            is_Complete
           ]);
 
         logger.info("Todo created", { todoId: result.rows[0]?.id });
@@ -156,14 +156,14 @@ export const updateTodo = asyncHandler (async (req: Request, res: Response) => {
 
     const { id } = parsedId.data;
  
-    const { title, description, isComplete } = parsedBody.data ?? {};
+    const { title, description, is_Complete } = parsedBody.data ?? {};
 
     const existingTodo = await pool.query<Todo>(`
       SELECT 
           id,
           title,
           description,
-          "isComplete"
+          "is_Complete"
       FROM todos
       WHERE id = $1`, [id]
     )
@@ -177,7 +177,7 @@ export const updateTodo = asyncHandler (async (req: Request, res: Response) => {
 
       const upateDescription = description !== undefined ? description?.trim() || null : currentTodo?.description;
 
-      const updateIsCompletd = isComplete ?? currentTodo?.isComplete;
+      const updateIsCompletd = is_Complete ?? currentTodo?.is_Complete;
 
 
       const updateResult = await pool.query<Todo>(
@@ -185,9 +185,9 @@ export const updateTodo = asyncHandler (async (req: Request, res: Response) => {
         SET
           title = $1,
           description = $2,
-          "isComplete" = $3
+          "is_Complete" = $3
         WHERE id = $4
-        RETURNING id, title, description, "isComplete"`,
+        RETURNING id, title, description, "is_Complete"`,
         [
           updateTitle,
           upateDescription,
@@ -238,7 +238,7 @@ export const deleteTodo = asyncHandler (async (req: Request, res: Response) => {
 })
 
 export const toggleTodo = asyncHandler (async (req: Request, res: Response) => {
-  try {
+  // try {
     const paraedId = todoParamsSchema.safeParse(req.params)
     const parsedBody = toggleTodoBodySchema.safeParse(req.body)
 
@@ -246,14 +246,14 @@ export const toggleTodo = asyncHandler (async (req: Request, res: Response) => {
     if(!parsedBody.success) throw new AppError("Invalid request body", 400);
 
     const { id } = paraedId.data;
-    const { isComplete } = parsedBody.data ?? {};
+    const { is_Complete } = parsedBody.data ?? {};
 
-    const result = await pool.query<Pick<Todo, "id" | "title" | "description" | "isComplete">>(
+    const result = await pool.query<Pick<Todo, "id" | "title" | "description" | "is_Complete">>(
         `UPDATE todos
-        SET "isComplete" = COALESCE($1::boolean, NOT "isComplete")
+        SET "is_Complete" = COALESCE($1::boolean, NOT "is_Complete")
         WHERE id = $2
-        RETURNING id, title, description, "isComplete"`,
-        [isComplete, id]
+        RETURNING id, title, description, "is_Complete"`,
+        [is_Complete, id]
       );
 
     if (!result) throw new AppError("Todo not found", 404);
@@ -265,8 +265,10 @@ export const toggleTodo = asyncHandler (async (req: Request, res: Response) => {
       data: result.rows[0]
     })
 
-  } catch (error) {
-    console.error(error);
-    throw new AppError("Internal Server Error", 500)
-  }
+  // } catch (error) {
+  //   console.error(error);
+  //   throw new AppError("Internal Server Error", 500)
+  // }
 })
+
+

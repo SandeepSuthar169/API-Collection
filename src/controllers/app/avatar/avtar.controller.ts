@@ -13,7 +13,6 @@ import {
     type Avatar, 
 } from "@/validation/app/avatars/avatara.validation";
 import { uploadedImage } from "@/middlewares/uploadImage.middleware";
-import { success } from "zod";
 
 
 export const createAvatars = asyncHandler(async (req: Request, res: Response) => {
@@ -34,7 +33,7 @@ export const createAvatars = asyncHandler(async (req: Request, res: Response) =>
     uploaded = await uploadedImage(req.file.buffer, `avatars/${categories.toLowerCase()}`);
   } catch (error) {
     logger.error(`Cloudinary upload failed: ${error instanceof Error ? error.message : String(error)}`);
-    throw new AppError("Failed to upload avatar image", 502);
+    throw new AppError("Failed to upload avatar image_url", 502);
   }
 
   const client = await pool.connect();
@@ -44,10 +43,27 @@ export const createAvatars = asyncHandler(async (req: Request, res: Response) =>
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [categories]);
 
     const result = await client.query<Avatar>(
-      `INSERT INTO avatars (image, image_name, categories)
-       VALUES ($1, $2, $3)
-       RETURNING id, image, image_name, categories, "createdAt"`,
-      [uploaded.secure_url, image_name, categories],
+      `INSERT INTO avatars (
+              image_url, 
+              image_name, 
+              categories
+      )
+      VALUES (
+          $1, 
+          $2, 
+          $3
+      )
+      RETURNING 
+          id, 
+          image_url, 
+          image_name, 
+          categories, 
+          "created_At"
+          `,[
+              uploaded.secure_url, 
+              image_name, 
+              categories
+            ],
     );
 
     await client.query("COMMIT");
@@ -80,10 +96,10 @@ export const getAvatarById = asyncHandler (async (req: Request, res: Response) =
         const result = await pool.query<Avatar>(`
             SELECT 
                 id, 
-                image, 
+                image_url, 
                 image_name, 
                 categories, 
-                "createdAt"
+                "created_At"
             FROM avatars
             WHERE id = $1
         `, [id])
@@ -121,10 +137,10 @@ export const getAllAvatars = asyncHandler (async (req: Request, res: Response) =
       pool.query<Avatar>(
         `SELECT
             id,
-            image,
+            image_url,
             image_name,
             categories,
-            "createdAt"
+            "created_At"
         FROM avatars
         ORDER BY Id DESC
         LIMIT $1 offset $2`,
@@ -169,10 +185,10 @@ export const getRamdomAvatar = asyncHandler (async (req: Request, res: Response)
     const result = await pool.query<Avatar>(`
       SELECT 
         id,
-        image,
+        image_url,
         image_name,
         categories,
-        "createdAt"
+        "created_At"
       FROM avatars
       WHERE ($1::text IS NULL OR categories = $1)
       ORDER BY random()

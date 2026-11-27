@@ -27,7 +27,7 @@ router
 
 router
     .route("/toggle/status/:id")
-    .patch(FXlimiter, toggleTodo)          // e.g.  http://localhost:PORT/api/v1/todos/024ba6-3798-4b1f-91dc-aa8a8a72f7b9
+    .patch(FXlimiter, toggleTodo)          // e.g.  http://localhost:PORT/api/v1/todos/toggle/status/cd184d-c03b-4033-b0c5-e4fad5f3e9c0
 
 
 
