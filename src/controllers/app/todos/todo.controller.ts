@@ -4,12 +4,12 @@ import type { Request, Response } from "express";
 import { AppError } from "@/utiles/error.utiles";
 import { asyncHandler } from "@/middlewares/asyncHandler.middleware";
 import { 
+  type Todo,
   createTodoBodySchema, 
   getTodosQuerySchema, 
   todoParamsSchema, 
   toggleTodoBodySchema, 
   updateTodoBodySchema, 
-  type Todo 
 } from "@/validation/app/todos/todos.validation";
 
 export const getAllTodos = asyncHandler(async (req: Request, res: Response) => {

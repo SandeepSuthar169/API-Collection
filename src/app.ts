@@ -8,6 +8,8 @@ import pool, { checkDatabaseConnection } from "./db/pool";
 import express, { type Request, type Response } from "express";
 import todoRoutes from "@/routes/app/todos/todos.route"
 import avatarRoutes from "@/routes/app/avatar/avatar.route"
+import bannerRoutes from "@/routes/app/banner/banner.route"
+
 
 const app = express()
 
@@ -32,7 +34,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use("/api/v1/todos", todoRoutes)
 app.use("/api/v1/avatars", avatarRoutes)
-
+app.use("/api/v1/banners", bannerRoutes)
 app.get("/api/healthCheck", (_req: Request, res: Response) => {
     try {
         res.status(200).json({

@@ -28,8 +28,7 @@ export const createTodoBodySchema = z.object({
 export type CreteTodoInput = z.infer<typeof createTodoBodySchema>
 
 // For Todo Schema Update Todo Body --------------------------------
-export const updateTodoBodySchema = z
-  .object({
+export const updateTodoBodySchema = z.object({
     title: z.string().min(1).max(255),
     description: z.string().min(1).nullish(),
     is_Complete: z.boolean(),
