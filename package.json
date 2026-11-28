@@ -27,6 +27,8 @@
     "start": "bun src/app.ts"
   },
   "dependencies": {
+    "@asteasolutions/zod-to-openapi": "^9.1.0",
+    "@scalar/express-api-reference": "^0.10.43",
     "@types/nodemon": "^3.1.1",
     "bcrypt": "^6.0.0",
     "cloudinary": "^2.11.0",

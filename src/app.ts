@@ -9,6 +9,8 @@ import express, { type Request, type Response } from "express";
 import todoRoutes from "@/routes/app/todos/todos.route"
 import avatarRoutes from "@/routes/app/avatar/avatar.route"
 import bannerRoutes from "@/routes/app/banner/banner.route"
+import { apiReference } from "@scalar/express-api-reference";
+import { generateOpenApiDocument } from "@/docs/openapi";
 
 
 const app = express()
@@ -65,6 +67,22 @@ async function startServer() {
     }
 }
 
+
+if (process.env.NODE_ENV !== "production") {
+  const openApiDocument = generateOpenApiDocument();
+
+  app.get("/openapi.json", (_req: Request, res: Response) => {
+    res.json(openApiDocument);
+  });
+
+  app.use(
+    "/reference",
+    apiReference({
+      theme: "default",
+      content: openApiDocument, // on older package versions: spec: { content: openApiDocument }
+    }),
+  );
+}
 
 startServer();
 

@@ -200,15 +200,36 @@ export const updateAnnouncementBanner = asyncHandler( async (req: Request, res: 
 );
 
 export const getAllAnnouncementBanner = asyncHandler(
-  async (req: Request, res: Response) => {},
+  async (req: Request, res: Response) => {
+    try {
+      
+    } catch (error) {
+      console.error(error);
+      throw new AppError('Internal server error', 500);
+    }
+  },
 );
 
 export const getAnnouncementBannerById = asyncHandler(
-  async (req: Request, res: Response) => {},
+  async (req: Request, res: Response) => {
+    try {
+      
+    } catch (error) {
+      console.error(error);
+      throw new AppError('Internal server error', 500);
+    }
+  },
 );
 
 export const deleteAnnouncementBanner = asyncHandler(
-  async (req: Request, res: Response) => {},
+  async (req: Request, res: Response) => {
+    try {
+      
+    } catch (error) {
+      console.error(error);
+      throw new AppError('Internal server error', 500);
+    }
+  },
 );
 
 export const getActiveAnnouncementBanner = asyncHandler(
