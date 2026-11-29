@@ -7,11 +7,12 @@ import {
   type Banner,
   bannerParamsSchema,
   createBannerSchema,
+  getBannerQuerySchema,
   updateBannerSchema,
 } from '@/validation/app/announcement_banner/banner.validation';
 
-
-export const createAnnouncementBanner = asyncHandler( async (req: Request, res: Response) => {
+export const createAnnouncementBanner = asyncHandler(
+  async (req: Request, res: Response) => {
     try {
       const parsedBody = createBannerSchema.safeParse(req.body);
 
@@ -88,7 +89,8 @@ export const createAnnouncementBanner = asyncHandler( async (req: Request, res: 
   },
 );
 
-export const updateAnnouncementBanner = asyncHandler( async (req: Request, res: Response) => {
+export const updateAnnouncementBanner = asyncHandler(
+  async (req: Request, res: Response) => {
     try {
       const parsedId = bannerParamsSchema.safeParse(req.params);
       const parsedBody = updateBannerSchema.safeParse(req.body);
@@ -107,10 +109,19 @@ export const updateAnnouncementBanner = asyncHandler( async (req: Request, res: 
       }
 
       const { id } = parsedId.data;
-      const { subtitle, price, ends_At, event_Date, is_Active, links, starts_At, title } = parsedBody.data;
+      const {
+        subtitle,
+        price,
+        ends_At,
+        event_Date,
+        is_Active,
+        links,
+        starts_At,
+        title,
+      } = parsedBody.data;
 
       const existingBanner = await pool.query<Banner>(
-       `SELECT 
+        `SELECT 
             id,
             title,
             subtitle,
@@ -131,23 +142,30 @@ export const updateAnnouncementBanner = asyncHandler( async (req: Request, res: 
 
       const updateTitle = title !== undefined ? title : currentBanner?.title;
 
-      if (!updateTitle || updateTitle.trim().length === 0) throw new AppError('Title cannot be empty', 400);
+      if (!updateTitle || updateTitle.trim().length === 0)
+        throw new AppError('Title cannot be empty', 400);
 
-      const updateSubtitle = subtitle !== undefined ? subtitle : currentBanner?.subtitle;
+      const updateSubtitle =
+        subtitle !== undefined ? subtitle : currentBanner?.subtitle;
 
       const updatePrice = price !== undefined ? price : currentBanner?.price;
 
-      const updateEventDate = event_Date !== undefined ? event_Date : currentBanner.event_Date;
+      const updateEventDate =
+        event_Date !== undefined ? event_Date : currentBanner.event_Date;
 
       const updateLinks = links !== undefined ? links : currentBanner.links;
 
-      const updateIsActive = is_Active !== undefined ? is_Active : currentBanner.is_Active;
+      const updateIsActive =
+        is_Active !== undefined ? is_Active : currentBanner.is_Active;
 
-      const updateStartAt = starts_At !== undefined ? starts_At : currentBanner.starts_At;
+      const updateStartAt =
+        starts_At !== undefined ? starts_At : currentBanner.starts_At;
 
-      const updateEndAt = ends_At !== undefined ? ends_At : currentBanner.ends_At;
+      const updateEndAt =
+        ends_At !== undefined ? ends_At : currentBanner.ends_At;
 
-      const updateResult = await pool.query<Banner>(`
+      const updateResult = await pool.query<Banner>(
+        `
           UPDATE announcement_banner
           SET 
             title = $1,
@@ -172,26 +190,25 @@ export const updateAnnouncementBanner = asyncHandler( async (req: Request, res: 
               "ends_At",
               "created_at"
               "updated_at"`,
-              [
-                updateTitle,
-                updateSubtitle,
-                updatePrice,
-                updateEventDate,
-                JSON.stringify(updateLinks),  
-                updateIsActive,
-                updateStartAt,
-                updateEndAt,
-                id,
-              ]
-    )
-    logger.info("Banner Updated", { todoId: updateResult.rows[0]?.id })
+        [
+          updateTitle,
+          updateSubtitle,
+          updatePrice,
+          updateEventDate,
+          JSON.stringify(updateLinks),
+          updateIsActive,
+          updateStartAt,
+          updateEndAt,
+          id,
+        ],
+      );
+      logger.info('Banner Updated', { todoId: updateResult.rows[0]?.id });
 
-    res.status(200).json({
-      success: true,
-      message: "Banner update successfully",
-      data: updateResult.rows[0]
-    })
-
+      res.status(200).json({
+        success: true,
+        message: 'Banner update successfully',
+        data: updateResult.rows[0],
+      });
     } catch (error) {
       console.error(error);
       throw new AppError('Internal server error', 500);
@@ -201,18 +218,76 @@ export const updateAnnouncementBanner = asyncHandler( async (req: Request, res: 
 
 export const getAllAnnouncementBanner = asyncHandler(
   async (req: Request, res: Response) => {
-    try {
-      
-    } catch (error) {
-      console.error(error);
-      throw new AppError('Internal server error', 500);
-    }
+    // try {
+      const parsedQuery = getBannerQuerySchema.safeParse(req.query);
+
+      if (!parsedQuery.success)
+        throw new AppError('Invalid pagination parameters', 400);
+
+      const { page, limit } = parsedQuery.data;
+      const offset = (page - 1) * limit;
+
+      const [bannerResult, countResult] = await Promise.all([
+        pool.query<Banner>(
+          `SELECT
+              id,
+              title,
+              subtitle,
+              price,
+              "event_Date",
+              links,
+              "is_Active",
+              "starts_At",
+              "ends_At"
+          FROM announcement_banner
+          ORDER BY id DESC
+          LIMIT $1 OFFSET $2
+          `,
+          [limit, offset],
+        ),
+        pool.query<{ count: string }>(
+          'SELECT COUNT(*) AS count FROM announcement_banner',
+        ),
+
+      ]);
+
+      const total = parseInt(countResult.rows[0]?.count ?? "0", 10);
+     
+      logger.info("Banner fetch", {
+        page, limit, returned: bannerResult.rowCount 
+      })
+
+      res.status(200).json({
+        success: true,
+        message: "Banners fetched successfully",
+        data: bannerResult.rows,
+        meta: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+          hasNextPage: offset + bannerResult.rows.length < total,
+          hasPrevPage: page > 1,
+        },
+      });
+    // } catch (error) {
+    //   console.error(error);
+    //   throw new AppError('Internal server error', 500);
+    // }
   },
 );
 
 export const getAnnouncementBannerById = asyncHandler(
   async (req: Request, res: Response) => {
     try {
+        // parsedId = Validation request parasm
+        // Validate parsedId
+        // get Id by parsedId
+        // get data by Id and store in result
+        // get data from result
+        // Validate result
+        // return logger
+        // return success and data 
       
     } catch (error) {
       console.error(error);
@@ -224,7 +299,14 @@ export const getAnnouncementBannerById = asyncHandler(
 export const deleteAnnouncementBanner = asyncHandler(
   async (req: Request, res: Response) => {
     try {
-      
+        // parsedId = Validation request parasm
+        // Validate parsedId
+        // get Id by parsedId
+        // Delete data by Id and store in result
+        // validate result 
+        // return logger
+        // return sucess 
+
     } catch (error) {
       console.error(error);
       throw new AppError('Internal server error', 500);
@@ -232,9 +314,6 @@ export const deleteAnnouncementBanner = asyncHandler(
   },
 );
 
-export const getActiveAnnouncementBanner = asyncHandler(
-  async (req: Request, res: Response) => {},
-);
 
 export const activateAnnouncementBanner = asyncHandler(
   async (req: Request, res: Response) => {},
