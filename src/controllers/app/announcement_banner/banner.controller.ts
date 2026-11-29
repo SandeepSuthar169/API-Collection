@@ -8,6 +8,7 @@ import {
   bannerParamsSchema,
   createBannerSchema,
   getBannerQuerySchema,
+  scheduleBannerSchema,
   toggleActiveBannerSchema,
   updateBannerSchema,
 } from '@/validation/app/announcement_banner/banner.validation';
@@ -526,13 +527,112 @@ export const toggleActiveAnnouncementBanner = asyncHandler(
 
 
 export const scheduleAnnouncementBanner = asyncHandler(
-  async (req: Request, res: Response) => {},
+  async (req: Request, res: Response) => {
+    try {
+      // parsedId = Validation query params
+      const parsedId = bannerParamsSchema.safeParse(req.query)
+  
+      // parsedBody = Validation query body
+      const parsedBody = scheduleBannerSchema.safeParse(req.body)
+      
+      // validate parsedId and parsedBody
+      if (!parsedId.success)
+        throw new AppError(
+          parsedId.error.issues[0]?.message ?? 'Invalid Banner Id',
+          400,
+        );
+
+      if (!parsedBody.success) {
+        throw new AppError("Invalid request body", 400);
+      }      
+      
+      // get Id and starts_At and starts_At from id and body
+      const { id } = parsedId.data
+      const { starts_At, ends_At } = parsedBody.data
+
+      // find existing query
+      const existingBanner = await pool.query<Banner>(
+        `SELECT 
+            id,
+            title,
+            subtitle,
+            price,
+            "event_Date",
+            links,
+            "is_Active",
+            "starts_At",
+            "ends_At"
+        FROM announcement_banner
+        WHERE id = $1`,
+        [id],
+      );      
+
+      // find currnet banner
+      const currentBanner = existingBanner.rows[0]
+
+      // Validate Current Banner
+      if(!currentBanner) throw new AppError("Banner not found", 404);
+
+      // Run query -> is_Active - true | false
+      const startDuration = starts_At != undefined ? starts_At : currentBanner.starts_At;
+      const endDuration = ends_At !=undefined ? ends_At : currentBanner.ends_At
+
+      // Update schedule banner
+      const scheduleBanner = await pool.query<Banner>(
+        `
+          UPDATE announcement_banner
+          SET
+            "starts_At" = $1,
+            "ends_At" = $2,
+            "updated_at" = CURRENT_TIMESTAMP
+          WHERE id = $3
+            AND $1::timestamptz < $2::timestamptz
+          RETURNING
+            id,
+            "starts_At",
+            "ends_At"
+        `,
+        [startDuration, endDuration, id]
+      );
+
+      // return logger
+      logger.info('Banner Toggle Active', { BannerId: scheduleBanner.rows[0]?.id })
+      
+      // return response
+      res.status(200).json({
+        success: true,
+        message: "Banner active toggle successfully",
+        data: scheduleBanner.rows[0]
+      })
+
+
+       
+
+    } catch (error) {
+      console.error(error);
+      throw new AppError("Internal server error", 500)
+    }
+  },
 );
 
 export const extendAnnouncementBanner = asyncHandler(
-  async (req: Request, res: Response) => {},
+  async (req: Request, res: Response) => {
+    try {
+      
+    } catch (error) {
+      console.error(error);
+      throw new AppError("Internal server error", 500)
+    }
+  },
 );
 
 export const duplicateAnnouncementBanner = asyncHandler(
-  async (req: Request, res: Response) => {},
+  async (req: Request, res: Response) => {
+    try {
+      
+    } catch (error) {
+      console.error(error);
+      throw new AppError("Internal server error", 500)
+    }
+  },
 );
