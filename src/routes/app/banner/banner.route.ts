@@ -7,7 +7,8 @@ import {
   updateAnnouncementBanner,
   getAnnouncementBannerById,
   deleteAnnouncementBanner,
-  getActiveAnnouncementBanner
+  getActiveAnnouncementBanner,
+  scheduleAnnouncementBanner
 } from "@/controllers/app/announcement_banner/banner.controller";
 
 const router = express.Router()
@@ -26,4 +27,12 @@ router
 router
   .route("/active/active-banner")
   .get(SLlimiter, getActiveAnnouncementBanner)   //e.g. http://localhost:PORT/api/v1/banners/active/active-banner?isActive=true&page=1&limit=10
+
+router
+  .route("/:id/schedule")
+  .patch(FXlimiter, scheduleAnnouncementBanner)    // e.g. http://localhost:PORT/api/v1/banners/:id/schedule
+
+  router
+  .route("/:id/extend")
+  .patch(FXlimiter, scheduleAnnouncementBanner)    // e.g. http://localhost:PORT/api/v1/banners/:id/extend
 export default router;

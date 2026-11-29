@@ -93,6 +93,14 @@ export type ToggleActiveBanner = z.infer<typeof toggleActiveBannerSchema>
 // For Banner Active Schema Toggle Banner --------------------------------
 export const scheduleBannerSchema = z.object({
     starts_At: z.coerce.date().optional(),
-    ends_At: z.coerce.date().optional(),})
+    ends_At: z.coerce.date().optional(),
+})
 
 export type ScheduleBanner = z.infer<typeof scheduleBannerSchema> 
+
+// For Banner Active Schema Toggle Banner --------------------------------
+export const extendBannerSchema = z.object({
+    ends_At: z.coerce.date().optional(),
+})
+
+export type ExtendBanner = z.infer<typeof extendBannerSchema> 
