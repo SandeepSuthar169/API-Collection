@@ -49,7 +49,7 @@ if (isProduction) {
 const logger = winston.createLogger({
   level: process.env.LOG_LEVEL || (isProduction ? "info" : "debug"),
   format: isProduction ? prodFormat : devFormat,
-  defaultMeta: { service: "todo-api" },
+  defaultMeta: { service: "API-Collection" },
   transports,
   exitOnError: false,
 });

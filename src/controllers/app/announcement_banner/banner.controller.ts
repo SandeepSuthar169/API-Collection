@@ -10,6 +10,7 @@ import {
   getBannerQuerySchema,
   updateBannerSchema,
 } from '@/validation/app/announcement_banner/banner.validation';
+import { promise } from 'zod';
 
 export const createAnnouncementBanner = asyncHandler(
   async (req: Request, res: Response) => {
@@ -202,7 +203,7 @@ export const updateAnnouncementBanner = asyncHandler(
           id,
         ],
       );
-      logger.info('Banner Updated', { todoId: updateResult.rows[0]?.id });
+      logger.info('Banner Updated', { BannerId: updateResult.rows[0]?.id });
 
       res.status(200).json({
         success: true,
@@ -218,7 +219,7 @@ export const updateAnnouncementBanner = asyncHandler(
 
 export const getAllAnnouncementBanner = asyncHandler(
   async (req: Request, res: Response) => {
-    // try {
+    try {
       const parsedQuery = getBannerQuerySchema.safeParse(req.query);
 
       if (!parsedQuery.success)
@@ -270,10 +271,10 @@ export const getAllAnnouncementBanner = asyncHandler(
           hasPrevPage: page > 1,
         },
       });
-    // } catch (error) {
-    //   console.error(error);
-    //   throw new AppError('Internal server error', 500);
-    // }
+    } catch (error) {
+      console.error(error);
+      throw new AppError('Internal server error', 500);
+    }
   },
 );
 
@@ -281,13 +282,47 @@ export const getAnnouncementBannerById = asyncHandler(
   async (req: Request, res: Response) => {
     try {
         // parsedId = Validation request parasm
+        const parsedId = bannerParamsSchema.safeParse(req.params)
+
         // Validate parsedId
+        if(!parsedId.success) throw new AppError("Invalid request Id" ,400)
+
         // get Id by parsedId
+        const { id } = parsedId.data
+        
         // get data by Id and store in result
+        const result = await pool.query<Banner>(
+          `SELECT 
+            id,
+            title,
+            subtitle,
+            price,
+            "event_Date",
+            links,
+            "is_Active",
+            "starts_At",
+            "ends_At"
+        FROM announcement_banner
+        WHERE id = $1`,
+        [
+          id
+        ]
+      )
         // get data from result
+        const data = result.rows[0]
+
         // Validate result
+        if(!data) throw new AppError("Banner result is not found!", 404)
+
         // return logger
-        // return success and data 
+        logger.info('Get Banner by Id', { BannerId: result.rows[0]?.id });
+
+        // return success and data
+        res.status(200).json({
+          success: true,
+          message: "Get banner is successfully!",
+          data: result.rows[0]
+        })
       
     } catch (error) {
       console.error(error);
@@ -298,25 +333,119 @@ export const getAnnouncementBannerById = asyncHandler(
 
 export const deleteAnnouncementBanner = asyncHandler(
   async (req: Request, res: Response) => {
-    try {
+    // try {
         // parsedId = Validation request parasm
+        const parsedId = bannerParamsSchema.safeParse(req.params);
+        
         // Validate parsedId
+        if(!parsedId.success) throw new AppError("Invalid request parameters", 400)
+        
         // get Id by parsedId
+        const { id } = parsedId.data
+        
         // Delete data by Id and store in result
-        // validate result 
-        // return logger
-        // return sucess 
+        const result = await pool.query(`
+          DELETE FROM announcement_banner
+          WHERE id = $1`,
+          [id]
+        )
 
-    } catch (error) {
-      console.error(error);
-      throw new AppError('Internal server error', 500);
-    }
+        // validate result 
+        if(!result) throw new AppError("Failed to delete fields", 400)
+
+        // return logger
+        
+        // return sucess 
+        return res.status(200).json({
+          success: true,
+          message: "Banner fields delete successfully"
+        })
+
+    // } catch (error) {
+    //   console.error(error);
+    //   throw new AppError('Internal server error', 500);
+    // }
   },
 );
 
+export const getActiveAnnouncementBanner = asyncHandler(
+  async (req: Request, res: Response) => {
+    try {
+      // parsedQuery = Validation requiest params
+      const parsedQuery = getBannerQuerySchema.safeParse(req.query);
+
+      // validate parsedId
+      if(!parsedQuery.success)  throw new AppError("Invalid parsed query", 400)
+
+      // get page, limit by parsedQuery                                             
+      const { limit, page } = parsedQuery.data
+      
+      // const get Offset
+      const offset = ( page - 1 ) * limit                                         
+      
+      // set bannerResult, countResult using DB query is active = true
+      const [bannerResult, countResult] = await Promise.all([
+        pool.query<Banner>(
+          `SELECT
+              id,
+              title,
+              subtitle,
+              price,
+              "event_Date",
+              links,
+              "is_Active",
+              "starts_At",
+              "ends_At"
+          FROM announcement_banner
+          WHERE "is_Active" = TRUE
+          ORDER BY id DESC
+          LIMIT $1 OFFSET $2`,
+          [limit, offset],
+        ),
+        pool.query<{ count: string }>(
+          `SELECT COUNT(*) AS count
+          FROM announcement_banner
+          WHERE "is_Active" = TRUE`,
+        ),
+      ]);
+      // count total from countResult
+      const total = parseInt(countResult.rows[0]?.count ?? "0", 10)
+      
+      // logger info
+      logger.info("Banner fetch", {
+        page, limit, returned: bannerResult.rowCount 
+      })
+
+      // return success and data with meta
+      return res.status(200).json({
+        success: true,
+        message: "Get Active Announcement Banner successfully",
+        data: bannerResult.rows,
+        meta: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+          hasNextPage: offset + bannerResult.rows.length < total,
+          hasPrevPage: page > 1,
+        }}
+      )
+    
+    } catch (error) {
+      console.error(error);
+      throw new AppError("Internal server error", 500)
+    }
+})
 
 export const activateAnnouncementBanner = asyncHandler(
-  async (req: Request, res: Response) => {},
+  async (req: Request, res: Response) => {
+    try {
+      
+    } catch (error) {
+      console.error(error);
+      throw new AppError("Internal server error", 500)
+    }
+  },
 );
 
 export const deactivateAnnouncementBanner = asyncHandler(

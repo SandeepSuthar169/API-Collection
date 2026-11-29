@@ -1,4 +1,4 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import cors from "cors";
 import morgan from "morgan";
 import logger from "@/logger/winston.logger";
@@ -13,8 +13,8 @@ import { apiReference } from "@scalar/express-api-reference";
 import { generateOpenApiDocument } from "@/docs/openapi";
 
 
+dotenv.config({ quiet: true });
 const app = express()
-
 const PORT = process.env.PORT || 3001;
 
 app.use(cors({
