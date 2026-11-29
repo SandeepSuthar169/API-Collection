@@ -75,7 +75,16 @@ export const updateBannerSchema = z.object({
 
 export type UpdateBannerInput = z.infer<typeof updateBannerSchema>
 
+// For Get Banner with design Query params -------------------------------
 export const getBannerQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(10),
 });
+
+
+// For Banner Active Schema Toggle Banner --------------------------------
+export const toggleActiveBannerSchema = z.object({
+  is_Active: z.boolean(),
+})
+
+export type ToggleActiveBanner = z.infer<typeof toggleActiveBannerSchema> 

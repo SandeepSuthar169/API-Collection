@@ -8,6 +8,7 @@ import {
   bannerParamsSchema,
   createBannerSchema,
   getBannerQuerySchema,
+  toggleActiveBannerSchema,
   updateBannerSchema,
 } from '@/validation/app/announcement_banner/banner.validation';
 import { promise } from 'zod';
@@ -437,10 +438,84 @@ export const getActiveAnnouncementBanner = asyncHandler(
     }
 })
 
-export const activateAnnouncementBanner = asyncHandler(
+export const toggleActiveAnnouncementBanner = asyncHandler(
   async (req: Request, res: Response) => {
     try {
+      // parsedId = Validation query params
+      const parsedId = bannerParamsSchema.safeParse(req.query)
+  
+      // parsedBody = Validation query body
+      const parsedBody = toggleActiveBannerSchema.safeParse(req.body)
       
+      // validate parsedId and parsedBody
+      if (!parsedId.success)
+        throw new AppError(
+          parsedId.error.issues[0]?.message ?? 'Invalid Banner Id',
+          400,
+        );
+
+      if (!parsedBody.success) {
+        throw new AppError("Invalid request body", 400);
+      }      
+      
+      // get Id and is_Active from id and body
+      const { id } = parsedId.data
+      const { is_Active } = parsedBody.data
+
+      // find existing query
+      const existingBanner = await pool.query<Banner>(
+        `SELECT 
+            id,
+            title,
+            subtitle,
+            price,
+            "event_Date",
+            links,
+            "is_Active",
+            "starts_At",
+            "ends_At"
+        FROM announcement_banner
+        WHERE id = $1`,
+        [id],
+      );      
+
+      // find currnet banner
+      const currentBanner = existingBanner.rows[0]
+
+      // Validate Current Banner
+      if(!currentBanner) throw new AppError("Banner not found", 404);
+
+      // Run query -> is_Active - true | false
+      const toggleIsActive = is_Active != undefined ? is_Active : currentBanner.is_Active;
+
+      // Update active run query
+      const toggleBanner = await pool.query<Banner>(
+        `
+          UPDATE announcement_banner
+          SET
+            "is_Active" = $1,
+             "updated_at" = CURRENT_TIMESTAMP
+          WHERE id = $2
+          RETURNING 
+            id,
+            "is_Active",
+        `,[
+          toggleIsActive,
+          id
+        ]
+      )
+
+      // return logger
+      logger.info('Banner Toggle Active', { BannerId: toggleBanner.rows[0]?.id })
+      
+      // return response
+      res.status(200).json({
+        success: true,
+        message: "Banner active toggle successfully",
+        data: toggleBanner.rows[0]
+      })
+
+
     } catch (error) {
       console.error(error);
       throw new AppError("Internal server error", 500)
@@ -448,9 +523,7 @@ export const activateAnnouncementBanner = asyncHandler(
   },
 );
 
-export const deactivateAnnouncementBanner = asyncHandler(
-  async (req: Request, res: Response) => {},
-);
+
 
 export const scheduleAnnouncementBanner = asyncHandler(
   async (req: Request, res: Response) => {},

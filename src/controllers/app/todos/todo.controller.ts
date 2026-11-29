@@ -238,7 +238,7 @@ export const deleteTodo = asyncHandler (async (req: Request, res: Response) => {
 })
 
 export const toggleTodo = asyncHandler (async (req: Request, res: Response) => {
-  // try {
+  try {
     const paraedId = todoParamsSchema.safeParse(req.params)
     const parsedBody = toggleTodoBodySchema.safeParse(req.body)
 
@@ -265,10 +265,10 @@ export const toggleTodo = asyncHandler (async (req: Request, res: Response) => {
       data: result.rows[0]
     })
 
-  // } catch (error) {
-  //   console.error(error);
-  //   throw new AppError("Internal Server Error", 500)
-  // }
+  } catch (error) {
+    console.error(error);
+    throw new AppError("Internal Server Error", 500)
+  }
 })
 
 
