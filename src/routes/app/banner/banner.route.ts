@@ -8,7 +8,10 @@ import {
   getAnnouncementBannerById,
   deleteAnnouncementBanner,
   getActiveAnnouncementBanner,
-  scheduleAnnouncementBanner
+  scheduleAnnouncementBanner,
+  toggleActiveAnnouncementBanner,
+  extendAnnouncementBanner,
+  duplicateAnnouncementBanner
 } from "@/controllers/app/announcement_banner/banner.controller";
 
 const router = express.Router()
@@ -20,19 +23,31 @@ router
 
 router
   .route("/:id")
+router
+  .route("/:id/toggle")
+  .patch(FXlimiter, scheduleAnnouncementBanner)    // e.g. http://localhost:PORT/api/v1/banners/:id/toggle
+
+  
   .patch(FXlimiter, updateAnnouncementBanner)   // e.g. http://localhost:PORT/api/v1/banners:/id 
   .get(FXlimiter, getAnnouncementBannerById)    // e.g. http://localhost:PORT/api/v1/banners:/id
   .delete(FXlimiter,deleteAnnouncementBanner)    // e.g. http://localhost:PORT/api/v1/banners/:id
 
 router
+  .route("/b-toggle/:id/toggle")
+  .patch(FXlimiter, toggleActiveAnnouncementBanner)    // e.g. http://localhost:PORT/api/v1/banners/b-toggle/:id/toggle
+
+  
+router
   .route("/active/active-banner")
   .get(SLlimiter, getActiveAnnouncementBanner)   //e.g. http://localhost:PORT/api/v1/banners/active/active-banner?isActive=true&page=1&limit=10
 
 router
-  .route("/:id/schedule")
+  .route("/b-schedule/:id/schedule")
   .patch(FXlimiter, scheduleAnnouncementBanner)    // e.g. http://localhost:PORT/api/v1/banners/:id/schedule
 
-  router
-  .route("/:id/extend")
-  .patch(FXlimiter, scheduleAnnouncementBanner)    // e.g. http://localhost:PORT/api/v1/banners/:id/extend
+router
+  .route("/b-extend/:id/extend")
+  .patch(FXlimiter, extendAnnouncementBanner)    // e.g. http://localhost:PORT/api/v1/banners/b-extend/:id/extend
+
+  
 export default router;

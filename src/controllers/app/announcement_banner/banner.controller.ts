@@ -443,7 +443,7 @@ export const toggleActiveAnnouncementBanner = asyncHandler(
   async (req: Request, res: Response) => {
     try {
       // parsedId = Validation query params
-      const parsedId = bannerParamsSchema.safeParse(req.query)
+      const parsedId = bannerParamsSchema.safeParse(req.params)
   
       // parsedBody = Validation query body
       const parsedBody = toggleActiveBannerSchema.safeParse(req.body)
@@ -490,7 +490,7 @@ export const toggleActiveAnnouncementBanner = asyncHandler(
       const toggleIsActive = is_Active != undefined ? is_Active : currentBanner.is_Active;
 
       // Update active run query
-      const toggleBanner = await pool.query<Banner>(
+      const toggleBanner = await pool.query<Pick<Banner, "id" | "is_Active">>(
         `
           UPDATE announcement_banner
           SET
@@ -499,7 +499,7 @@ export const toggleActiveAnnouncementBanner = asyncHandler(
           WHERE id = $2
           RETURNING 
             id,
-            "is_Active",
+            "is_Active"
         `,[
           toggleIsActive,
           id
@@ -526,9 +526,9 @@ export const toggleActiveAnnouncementBanner = asyncHandler(
 
 export const scheduleAnnouncementBanner = asyncHandler(
   async (req: Request, res: Response) => {
-    // try {
+    try {
       // parsedId = Validation query params
-      const parsedId = bannerParamsSchema.safeParse(req.query)
+      const parsedId = bannerParamsSchema.safeParse(req.params)
       console.log("parsedId", parsedId);
       
   
@@ -590,7 +590,7 @@ export const scheduleAnnouncementBanner = asyncHandler(
           RETURNING
           id,
           "starts_At",
-          "ends_At",
+          "ends_At"
         `,
         [
           startDuration, 
@@ -609,10 +609,10 @@ export const scheduleAnnouncementBanner = asyncHandler(
         data: scheduleBanner.rows[0]
       })
 
-    // } catch (error) {
-    //   console.error(error);
-    //   throw new AppError("Internal server error", 500)
-    // }
+    } catch (error) {
+      console.error(error);
+      throw new AppError("Internal server error", 500)
+    }
   },
 );
 
@@ -620,7 +620,7 @@ export const extendAnnouncementBanner = asyncHandler(
   async (req: Request, res: Response) => {
     try {
       // parsedId = Validation query params
-      const parsedId = bannerParamsSchema.safeParse(req.query)
+      const parsedId = bannerParamsSchema.safeParse(req.params)
   
       // parsedBody = Validation query body
       const parsedBody = extendBannerSchema.safeParse(req.body)
@@ -667,7 +667,7 @@ export const extendAnnouncementBanner = asyncHandler(
       const endDuration = ends_At !=undefined ? ends_At : currentBanner.ends_At
 
       // Update schedule banner
-      const scheduleBanner = await pool.query<Banner>(
+      const extendBanner = await pool.query<Banner>(
         `
           UPDATE announcement_banner
           SET
@@ -685,13 +685,13 @@ export const extendAnnouncementBanner = asyncHandler(
       );
 
       // return logger
-      logger.info('Banner Toggle Active', { BannerId: scheduleBanner.rows[0]?.id })
+      logger.info('Banner Extend', { BannerId: extendBanner.rows[0]?.id })
       
       // return response
       res.status(200).json({
         success: true,
-        message: "Banner schedule extend successfully",
-        data: scheduleBanner.rows[0]
+        message: "Banner extend successfully",
+        data: extendBanner.rows[0]
       })
       
     } catch (error) {
