@@ -29,7 +29,7 @@ app.use(
     stream: { write: (message) => logger.http(message.trim()) },
   })
 );
-app.use(express.json({ limit: "50kb" })); 
+app.use(express.json({ limit: "10kb" })); 
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api/v1/todos", todoRoutes)
@@ -55,9 +55,9 @@ async function startServer() {
     try {
         await checkDatabaseConnection()
 
-    app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
-    });
+        app.listen(PORT, () => {
+          console.log(`Server running on port ${PORT}`);
+        });
 
     } catch (error) {
         console.error("Failed to Connect Database", error);
