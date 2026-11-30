@@ -529,8 +529,6 @@ export const scheduleAnnouncementBanner = asyncHandler(
     try {
       // parsedId = Validation query params
       const parsedId = bannerParamsSchema.safeParse(req.params)
-      console.log("parsedId", parsedId);
-      
   
       // parsedBody = Validation query body
       const parsedBody = scheduleBannerSchema.safeParse(req.body)
@@ -704,7 +702,61 @@ export const extendAnnouncementBanner = asyncHandler(
 export const duplicateAnnouncementBanner = asyncHandler(
   async (req: Request, res: Response) => {
     try {
+      const parsedId = bannerParamsSchema.safeParse(req.params)
+
+      if (!parsedId.success)
+        throw new AppError(
+          parsedId.error.issues[0]?.message ?? 'Invalid Banner Id',
+          400,
+      );
       
+      const { id } = parsedId.data
+
+      const duplicateBanner = await pool.query(
+          `INSERT INTO announcement_banner (
+            title, subtitle, price, "event_Date", links, "is_Active", "starts_At", "ends_At"
+          )
+          SELECT
+            title || ' (Copy)',
+            subtitle,
+            price,
+            "event_Date",
+            links,
+            FALSE,
+            "starts_At",
+            "ends_At"
+          FROM announcement_banner
+          WHERE id = $1
+          RETURNING
+              id,
+              title,
+              subtitle,
+              price,
+              "event_Date",
+              links,
+              "is_Active",
+              "starts_At",
+              "ends_At",
+              created_at,
+              updated_at
+              `,
+          [id]
+        );
+
+      if (!duplicateBanner || duplicateBanner.rows.length === 0 || duplicateBanner.rows[0] === undefined)
+        throw new AppError('Banner not found', 404);
+
+      logger.info('Announcement Banner duplicated', {
+        originalBannerId: id,
+        newBannerId: duplicateBanner.rows[0]?.id,
+      });
+
+      res.status(201).json({
+        success: true,
+        message: 'Announcement Banner duplicated successfully',
+        data: duplicateBanner.rows[0],
+      });
+
     } catch (error) {
       console.error(error);
       throw new AppError("Internal server error", 500)

@@ -21,13 +21,9 @@ router
   .post(FXlimiter, createAnnouncementBanner)     // e.g. http://localhost:PORT/api/v1/banners 
   .get(SLlimiter, getAllAnnouncementBanner)      // e.g. http://localhost:PORT/api/v1/banners?page=1&limit=10
 
+
 router
   .route("/:id")
-router
-  .route("/:id/toggle")
-  .patch(FXlimiter, scheduleAnnouncementBanner)    // e.g. http://localhost:PORT/api/v1/banners/:id/toggle
-
-  
   .patch(FXlimiter, updateAnnouncementBanner)   // e.g. http://localhost:PORT/api/v1/banners:/id 
   .get(FXlimiter, getAnnouncementBannerById)    // e.g. http://localhost:PORT/api/v1/banners:/id
   .delete(FXlimiter,deleteAnnouncementBanner)    // e.g. http://localhost:PORT/api/v1/banners/:id
@@ -48,6 +44,10 @@ router
 router
   .route("/b-extend/:id/extend")
   .patch(FXlimiter, extendAnnouncementBanner)    // e.g. http://localhost:PORT/api/v1/banners/b-extend/:id/extend
+
+router
+  .route("/b-duplicate/:id/duplicate")
+  .post(FXlimiter, duplicateAnnouncementBanner)    // e.g. http://localhost:PORT/api/v1/banners/b-duplicate/:id/duplicate
 
   
 export default router;
