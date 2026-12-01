@@ -15,7 +15,7 @@ Concurrency and correctness
 - Coupon/invite codes: usage limits and expiry.
 
 Infrastructure patterns
-- URL shortener: ID generation, redirects, and click analytics.
+- URL shortener: ID generation, redirects, and click analytics.    [START]
 - Rate limiter service: token bucket or sliding window with Redis. [DONE] 
 - Feature flags: percentage rollouts, user targeting, and caching.
 - Leaderboard: Redis sorted sets.

@@ -86,7 +86,7 @@ export const createAvatars = asyncHandler(async (req: Request, res: Response) =>
 });
 
 export const getAvatarById = asyncHandler (async (req: Request, res: Response) => {
-    // try {
+    try {
         const parsed = avatarParamsSchema.safeParse(req.params);
 
         if (!parsed.success) throw new AppError("Invalid avatar id", 400);       
@@ -116,16 +116,16 @@ export const getAvatarById = asyncHandler (async (req: Request, res: Response) =
           data: result.rows[0]
         })
 
-    // } catch (error) {
-    //   console.error(error);
-    //   throw new AppError("Internal server Error", 500)
+    } catch (error) {
+      console.error(error);
+      throw new AppError("Internal server Error", 500)
 
-    // }
+    }
 })
 
 
 export const getAllAvatars = asyncHandler (async (req: Request, res: Response) => {
-  // try {
+  try {
     const parsed = getAvatarQuerySchema.safeParse(req.query);
 
     if (!parsed.success) throw new AppError("Invalid pagination parameters", 400);
@@ -167,15 +167,15 @@ export const getAllAvatars = asyncHandler (async (req: Request, res: Response) =
       }
     })
 
-  // } catch (error) {
-  //   console.error(error);
-  //   throw new AppError("Internal server error", 500)
-  // }
+  } catch (error) {
+    console.error(error);
+    throw new AppError("Internal server error", 500)
+  }
 }) 
 
 
 export const getRamdomAvatar = asyncHandler (async (req: Request, res: Response) => {
-  // try {
+  try {
     const parsed = randomAvatarQuerySchema.safeParse(req.query);
 
     if(!parsed.success) throw new AppError(parsed.error.issues[0]?.message ?? "Invalid query parameters", 400);
@@ -209,8 +209,8 @@ export const getRamdomAvatar = asyncHandler (async (req: Request, res: Response)
       data: result.rows[0]
     })
       
-  // } catch (error) {
-  //   console.error(error);
-  //   throw new AppError("Internal server error", 500)
-  // }
+  } catch (error) {
+    console.error(error);
+    throw new AppError("Internal server error", 500)
+  }
 })
