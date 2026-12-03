@@ -15,9 +15,9 @@ Concurrency and correctness
 - Coupon/invite codes: usage limits and expiry.
 
 Infrastructure patterns
-- URL shortener: ID generation, redirects, and click analytics.    [START]
+- URL shortener: ID generation, redirects, and click analytics.    [DONE]
 - Rate limiter service: token bucket or sliding window with Redis. [DONE] 
-- Feature flags: percentage rollouts, user targeting, and caching.
+- Feature flags: percentage rollouts, user targeting, and caching.  
 - Leaderboard: Redis sorted sets.
 
 Auth and access
@@ -54,7 +54,7 @@ Business-style backends
 Dev/platform tools
 
 - API key manager: hashed keys, scopes, rotation, and per-key rate limits.
-- Health check / status page: uptime pings, incident history, and a public status endpoint.
+- Health check / status page: uptime pings, incident history, and a public status endpoint.  [DONE]
 - Request logger / analytics: middleware, aggregation queries, and top endpoints.
 - Mock API / JSON server: user-defined endpoints stored in a database.
 - Env/config store: encrypted secrets, versions, and rollback.
