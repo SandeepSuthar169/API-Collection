@@ -12,15 +12,31 @@ const cookieName = z
 
 //  For set cookie query  ------------------------------------
 export const setCookieSchema = z
-  .record(cookieName, z.string().max(4096, 'Cookie value too large'))
+  .object({
+    sessionId: z
+      .string()
+      .min(8, 'sessionId too short')
+      .max(128, 'sessionId too long')
+      .regex(/^[A-Za-z0-9_-]+$/, 'Invalid sessionId'),
+    theme: z.enum(['light', 'dark'], {
+      message: 'theme must be light or dark',
+    }),
+    language: z
+      .string()
+      .regex(/^[a-z]{2}(-[A-Z]{2})?$/, 'Invalid language code (e.g. en, en-US)'),
+    currency: z
+      .string()
+      .length(3, 'currency must be a 3-letter code')
+      .regex(/^[A-Z]{3}$/, 'currency must be uppercase (e.g. INR)'),
+  })
+  .partial()
+  .strict()
   .refine((obj) => Object.keys(obj).length > 0, {
     message: 'At least one cookie is required',
-  })
-  .refine((obj) => Object.keys(obj).length <= 10, {
-    message: 'Too many cookies',
   });
 
 export type SetCookieBody = z.infer<typeof setCookieSchema>;
+
 
 //  For Validate cookie query shcema ------------------------------------
 export const cookieQuerySchema = z.object({
@@ -37,17 +53,17 @@ export type CookieQuery = z.infer<typeof cookieQuerySchema>;
 
 export const validateBody =
   (schema: ZodSchema) => (req: Request, res: Response, next: NextFunction) => {
-    const result = schema.safeParse(req.body);
+    const result = schema.safeParse(req.query);
     if (!result.success) {
       return res.status(400).json({
         success: false,
-        message: "Validation failed",
+        message: 'Validation failed',
         errors: result.error.issues.map((i) => ({
-          path: i.path.join("."),
+          path: i.path.join('.'),
           message: i.message,
         })),
       });
     }
-    req.body = result.data; // replace with parsed data
+    res.locals.query = result.data;
     next();
 };

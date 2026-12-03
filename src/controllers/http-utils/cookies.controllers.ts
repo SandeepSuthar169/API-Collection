@@ -28,8 +28,10 @@ export const setCookies = asyncHandler(async (req: Request, res: Response) => {
   try {
     const parsedBody = setCookieSchema.safeParse(req.body);
 
-    if (!parsedBody.success) throw new AppError('Validation failed', 400);
-
+    if (!parsedBody.success) {
+      throw new AppError(parsedBody.error.issues.map((i) => i.message).join(', '), 400);
+    }
+    
     const cookieObject = parsedBody.data;
 
     Object.entries(cookieObject).forEach(([name, value]) => {
