@@ -10,7 +10,8 @@ import avatarRoutes from "@/routes/app/avatar/avatar.route"
 import bannerRoutes from "@/routes/app/banner/banner.route"
 import urlRoutes from "@/routes/app/urls/urls.route"
 import cookieRoutes from "@/routes/http-utils/cookies.routes"
-import httpMethods from "@/routes/http-utils/httpmethods.routes"
+import httpMethodsRouter from "@/routes/http-utils/httpmethods.routes"
+import imagesRouter from "@/routes/http-utils/images.router"
 import { apiReference } from "@scalar/express-api-reference";
 import { generateOpenApiDocument } from "@/docs/openapi";
 
@@ -40,7 +41,8 @@ app.use("/api/v1/avatars", avatarRoutes)
 app.use("/api/v1/banners", bannerRoutes)
 app.use("/api/v1/urls", urlRoutes)
 app.use("/api/v1/http-utiles/cookies", cookieRoutes)
-app.use("/api/v1/http-utiles/http-methods", httpMethods)
+app.use("/api/v1/http-utiles/http-methods", httpMethodsRouter)
+app.use("/api/v1/http-utiles/images", imagesRouter)
 app.get("/api/healthCheck", (_req: Request, res: Response) => {
     try {
         res.status(200).json({
