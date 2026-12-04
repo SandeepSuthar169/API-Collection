@@ -15,7 +15,7 @@ const router = express.Router();
 
 router
   .route("/")
-  .post(FXlimiter, uploadImage, createAvatars)
+  .post(FXlimiter, uploadImage, createAvatars)     // e.g. http://localhost:PORT/api/v1/avatars
   .get(SLlimiter, getAllAvatars);                  // e.g. http://localhost:PORT/api/v1/avatars?page=1&limit=10
   
 router
