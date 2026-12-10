@@ -35,8 +35,8 @@ export const checkDatabaseConnection = async (): Promise<unknown> => {
     );
 
     if (attempt < maxRetries) {
-      const dalay = attempt * 2000;
-      console.log(`🔄Retrying is ${dalay / 1000} seconds...`);
+      const dalay = attempt * 4000;
+      console.log(`🔄Retrying in ${dalay / 1000} seconds...`);
 
       await new Promise((require) => setTimeout(require, dalay));
       return checkDatabaseConnection();

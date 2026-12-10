@@ -51,3 +51,31 @@ CREATE TABLE urls (
     "created_at" TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP ,
     "expires_at"  TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 )
+
+
+--  User Table 
+CREATE TYPE user_role AS ENUM ('ADMIN', 'USER');
+CREATE TYPE login_type AS ENUM ('GOOGLE', 'GITHUB', 'EMAIL_PASSWORD');
+  
+CREATE TABLE users (
+    id                        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    avatar_url                TEXT NOT NULL DEFAULT 'https://via.placeholder.com/200x200.png',
+    avatar_local_path         TEXT NOT NULL DEFAULT '',
+
+    username                  TEXT NOT NULL UNIQUE,
+    email                     TEXT NOT NULL UNIQUE,
+    role                      user_role NOT NULL DEFAULT 'USER',
+    password                  TEXT NOT NULL,
+    login_type                login_type NOT NULL DEFAULT 'EMAIL_PASSWORD',
+    is_email_verified         BOOLEAN NOT NULL DEFAULT FALSE,
+ 
+    refresh_token             TEXT,
+    forgot_password_token     TEXT,
+    forgot_password_expiry    TIMESTAMPTZ,
+    email_verification_token  TEXT,
+    email_verification_expiry TIMESTAMPTZ,
+ 
+    "created_at"              TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP ,
+    "expires_at"              TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+ 
