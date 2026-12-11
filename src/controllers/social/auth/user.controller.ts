@@ -1,21 +1,162 @@
+import pool from '@/db/pool';
+import bcrypt from 'bcrypt';
+import crypto from 'crypto';
 import type { Request, Response } from 'express';
-import { ApiResponse } from '@/utiles/ApiResponse';
-import { asyncHandler } from '@/middlewares/asyncHandler.middleware';
 import { AppError } from '@/utiles/error.utiles';
+import { sendVerificationEmail } from '@/utiles/email';
+import { asyncHandler } from '@/middlewares/asyncHandler.middleware';
+import {
+  tokenPairSchema,
+  createuserBodySchema,
+  userIdSchema,
+  type TokenPair,
+  type User,
+} from '@/validation/social/auth.validation';
+import {
+  generateAccessToken,
+  generateRefreshToken,
+  type UserRow,
+} from '@/config/userhelpers';
 
-export const generateAccessAndRefreshTokens = asyncHandler(
-  async (req: Request, res: Response) => {
+type TokenUser = Pick<UserRow, 'id' | 'email' | 'username' | 'role'>;
+
+export const generateAccessAndRefreshTokens = async (
+  userId: string,
+): Promise<TokenPair> => {
+  const parsedId = userIdSchema.safeParse(userId);
+
+  if (!parsedId.success) throw new AppError('Invalid user ID', 400);
+
+  try {
+    const { rows } = await pool.query<TokenUser>(
+      `SELECT id, email, username, role
+       FROM users
+       WHERE id = $1
+       LIMIT 1`,
+      [parsedId.data],
+    );
+
+    const user = rows[0];
+    if (!user) throw new AppError('User not found', 404);
+
+    const accessToken = generateAccessToken(user);
+    const refreshToken = generateRefreshToken(user);
+
+    await pool.query(`UPDATE users SET refresh_token = $1 WHERE id = $2`, [
+      refreshToken,
+      user.id,
+    ]);
+
+    return tokenPairSchema.parse({ accessToken, refreshToken });
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    console.error(error);
+    throw new AppError('Failed to generate access and refresh tokens', 500);
+  }
+};
+
+const hashToken = (token: string) =>
+  crypto.createHash('sha256').update(token).digest('hex');
+
+export const registerUser = asyncHandler(async (req: Request, res: Response) => {
     try {
-    } catch (error) {}
+      const parsedBody = createuserBodySchema.safeParse(req.body);
+      if (!parsedBody.success) throw new AppError('Invalid user body', 400);
+
+      const email = parsedBody.data.email.toLowerCase().trim();
+      const username = parsedBody.data.username.toLowerCase().trim();
+      const { password } = parsedBody.data;
+
+      const existing = await pool.query(
+        `SELECT 1 FROM users WHERE email = $1 OR username = $2 LIMIT 1`,
+        [email, username],
+      );
+      if (existing.rows[0]) {
+        throw new AppError('User with email or username already exists', 409);
+      }
+
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const rawToken = crypto.randomBytes(32).toString('hex');
+      const expiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+      const client = await pool.connect();
+      let user: Pick<UserRow, 'id' | 'email' | 'username' | 'role'>;
+
+      try {
+        await client.query('BEGIN');
+
+        const { rows } = await client.query(
+          `INSERT INTO users (
+            username, email, password, role, is_email_verified,
+            email_verification_token, email_verification_expiry
+          )
+          VALUES ($1, $2, $3, 'user', false, $4, $5)
+          RETURNING id, username, email, role`,
+          [username, email, hashedPassword, hashToken(rawToken), expiry],
+        );
+        user = rows[0];
+
+        await client.query(`INSERT INTO ecom_profiles (owner_id) VALUES ($1)`, [
+          user.id,
+        ]);
+        await client.query(`INSERT INTO social_profiles (owner_id) VALUES ($1)`, [
+          user.id,
+        ]);
+
+        await client.query('COMMIT');
+      } catch (error: any) {
+        await client.query('ROLLBACK');
+        if (error.code === '23505') {
+          throw new AppError('User with email or username already exists', 409);
+        }
+        throw error;
+      } finally {
+        client.release();
+      }
+
+      // Send after COMMIT; a mail failure shouldn't undo the signup
+      try {
+        await sendVerificationEmail(user.email, user.username, rawToken);
+      } catch (err) {
+        console.error('Verification email failed:', err);
+      }
+
+      res.status(201).json({
+        success: true,
+        message: 'Registered. Check your email to verify your account.',
+        data: user,
+      });
+
+    } catch (error) {
+      console.error(error)  ;
+      throw new AppError('Failed to register user', 500);
+    }  
   },
 );
 
-export const registerUser = asyncHandler(
-  async (req: Request, res: Response) => {
-    try {
-    } catch (error) {}
-  },
-);
+
+export const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
+  const token = req.query.token;
+  if (typeof token !== 'string' || !token) {
+    throw new AppError('Invalid token', 400);
+  }
+
+  const { rows } = await pool.query(
+    `UPDATE users
+     SET is_email_verified = true,
+         email_verification_token = NULL,
+         email_verification_expiry = NULL
+     WHERE email_verification_token = $1
+       AND email_verification_expiry > NOW()
+     RETURNING id`,
+    [hashToken(token)],
+  );
+
+  if (!rows[0]) throw new AppError('Token is invalid or expired', 400);
+
+  res.status(200).json({ success: true, message: 'Email verified' });
+});
+
 
 export const loginUser = asyncHandler(async (req: Request, res: Response) => {
   try {
@@ -27,10 +168,7 @@ export const logoutUser = asyncHandler(async (req: Request, res: Response) => {
   } catch (error) {}
 });
 
-export const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
-  try {
-  } catch (error) {}
-});
+
 
 export const resendEmailVerification = asyncHandler(
   async (req: Request, res: Response) => {
