@@ -17,23 +17,22 @@ Concurrency and correctness
 Infrastructure patterns
 - URL shortener: ID generation, redirects, and click analytics.    [DONE]
 - Rate limiter service: token bucket or sliding window with Redis. [DONE] 
-- Feature flags: percentage rollouts, user targeting, and caching.  
+- Feature flags: percentage rollouts, user targeting, and caching. 
 - Leaderboard: Redis sorted sets.
 
 Auth and access
-- Auth service: JWT plus refresh tokens, password reset, and email verification.
+- Auth service: JWT plus refresh tokens, password reset, and email verification. [DONE]
 - RBAC / permissions: roles, policies, and middleware.
 
 
 User-facing features
-- Cookie consent / preferences: store per-user settings, versioned consent records, and defaults.
+- Cookie consent / preferences: store per-user settings, versioned consent records, and defaults. [DONE]
 - Feedback / bug report form: validation, attachments, status workflow (new → triaged → resolved).
 - Newsletter subscribe: double opt-in, unsubscribe tokens, and duplicate handling.
 - Waitlist with referral codes: position tracking, referral bump, and unique code generation.
 - FAQ / help center: categories, full-text search, and helpful/not-helpful votes.
 - Testimonials / reviews: moderation queue, ratings aggregate, and one review per user.
 - Comments with replies: nested threads, soft delete, and pagination.
-- Notes app: pinning, archiving, search, and sharing via a public link.
 
 Data and content
 - Blog / CMS API: drafts, slugs, scheduled publish, and tags.
@@ -53,9 +52,9 @@ Business-style backends
 
 Dev/platform tools
 
-- API key manager: hashed keys, scopes, rotation, and per-key rate limits.
+- API key manager: hashed keys, scopes, rotation, and per-key rate limits. [DONE]
 - Health check / status page: uptime pings, incident history, and a public status endpoint.  [DONE]
-- Request logger / analytics: middleware, aggregation queries, and top endpoints.
+- Request logger / analytics: middleware, aggregation queries, and top endpoints.  [DONE]
 - Mock API / JSON server: user-defined endpoints stored in a database.
 - Env/config store: encrypted secrets, versions, and rollback.
 - Pastebin: expiring pastes, syntax language, and a burn-after-read option.
