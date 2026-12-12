@@ -13,6 +13,7 @@ import cookieRoutes from "@/routes/http-utils/cookies.routes"
 import httpMethodsRouter from "@/routes/http-utils/httpmethods.routes"
 import imagesRouter from "@/routes/http-utils/images.router"
 import requestSpection from "@/routes/http-utils/requestinspection.routes"
+import authRoutes from "@/routes/social/auth/auth.route"
 import { apiReference } from "@scalar/express-api-reference";
 import { generateOpenApiDocument } from "@/docs/openapi";
 
@@ -45,6 +46,8 @@ app.use("/api/v1/http-utiles/cookies", cookieRoutes)
 app.use("/api/v1/http-utiles/http-methods", httpMethodsRouter)
 app.use("/api/v1/http-utiles/images", imagesRouter)
 app.use("/api/v1/http-utiles/requests", requestSpection)
+
+app.use("/api/v1/social/auth", authRoutes)
 app.get("/api/healthCheck", (_req: Request, res: Response) => {
     try {
         res.status(200).json({

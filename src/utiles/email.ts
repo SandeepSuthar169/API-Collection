@@ -1,24 +1,35 @@
-import { Resend } from 'resend';
+// src/utiles/email.ts
+import nodemailer from 'nodemailer';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const transporter = nodemailer.createTransport({
+  host: process.env.MAILTRAP_HOST,
+  port: Number(process.env.MAILTRAP_PORT ?? 2525),
+  auth: {
+    user: process.env.MAILTRAP_USER,
+    pass: process.env.MAILTRAP_PASS,
+  },
+});
+
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
+  );
 
 export const sendVerificationEmail = async (
   to: string,
   username: string,
-  token: string,
-) => {
-  const url = `${process.env.ORIGIN}/verify-email?token=${token}`;
+  rawToken: string,
+): Promise<void> => {
+  const verifyUrl = `${process.env.APP_URL}/api/v1/social/auth/verify-email?token=${rawToken}`;
 
-  const { error } = await resend.emails.send({
-    from: process.env.EMAIL_FROM!,
-    to: [to],
+  await transporter.sendMail({
+    from: '"API Collection" <no-reply@api-collection.dev>',
+    to,
     subject: 'Verify your email',
+    text: `Hi ${username}, verify your email: ${verifyUrl} (valid for 24 hours)`,
     html: `
-      <p>Hi ${username},</p>
-      <p>Click the link below to verify your email. It expires in 24 hours.</p>
-      <p><a href="${url}">Verify email</a></p>
-    `,
+      <p>Hi ${escapeHtml(username)},</p>
+      <p><a href="${verifyUrl}">Verify my email</a></p>
+      <p>This link is valid for 24 hours.</p>`,
   });
-
-  if (error) throw new Error(`Resend error: ${error.message}`);
 };

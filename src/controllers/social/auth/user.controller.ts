@@ -59,81 +59,82 @@ const hashToken = (token: string) =>
   crypto.createHash('sha256').update(token).digest('hex');
 
 export const registerUser = asyncHandler(async (req: Request, res: Response) => {
+  // try {
+    const parsedBody = createuserBodySchema.safeParse(req.body);
+    if (!parsedBody.success) throw new AppError('Invalid user body', 400);
+
+    const email = parsedBody.data.email.toLowerCase().trim();
+    const username = parsedBody.data.username.toLowerCase().trim();
+    const { password } = parsedBody.data;
+    const role = parsedBody.data ;
+
+    const existing = await pool.query(
+      `SELECT 1 FROM users WHERE email = $1 OR username = $2 LIMIT 1`,
+      [email, username],
+    );
+    if (existing.rows[0]) {
+      throw new AppError('User with email or username already exists', 409);
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const expiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    const client = await pool.connect();
+
+    let user: Pick<UserRow, 'id' | 'email' | 'username' | 'role'>;
+
     try {
-      const parsedBody = createuserBodySchema.safeParse(req.body);
-      if (!parsedBody.success) throw new AppError('Invalid user body', 400);
+      await client.query('BEGIN');
 
-      const email = parsedBody.data.email.toLowerCase().trim();
-      const username = parsedBody.data.username.toLowerCase().trim();
-      const { password } = parsedBody.data;
-
-      const existing = await pool.query(
-        `SELECT 1 FROM users WHERE email = $1 OR username = $2 LIMIT 1`,
-        [email, username],
-      );
-      if (existing.rows[0]) {
-        throw new AppError('User with email or username already exists', 409);
-      }
-
-      const hashedPassword = await bcrypt.hash(password, 10);
-      const rawToken = crypto.randomBytes(32).toString('hex');
-      const expiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
-
-      const client = await pool.connect();
-      let user: Pick<UserRow, 'id' | 'email' | 'username' | 'role'>;
-
-      try {
-        await client.query('BEGIN');
-
-        const { rows } = await client.query(
-          `INSERT INTO users (
+      const { rows } = await client.query<TokenUser>(
+        `INSERT INTO users (
             username, email, password, role, is_email_verified,
             email_verification_token, email_verification_expiry
           )
-          VALUES ($1, $2, $3, 'user', false, $4, $5)
+          VALUES ($1, $2, $3, $4, false, $5, $6)
           RETURNING id, username, email, role`,
-          [username, email, hashedPassword, hashToken(rawToken), expiry],
-        );
-        user = rows[0];
+        [username, email, hashedPassword, "USER", hashToken(rawToken), expiry],
+      );
+      user = rows[0]!;
 
-        await client.query(`INSERT INTO ecom_profiles (owner_id) VALUES ($1)`, [
-          user.id,
-        ]);
-        await client.query(`INSERT INTO social_profiles (owner_id) VALUES ($1)`, [
-          user.id,
-        ]);
+      // await client.query(`INSERT INTO ecom_profiles (owner_id) VALUES ($1)`, [
+      //   user.id,
+      // ]);
+      // await client.query(`INSERT INTO social_profiles (owner_id) VALUES ($1)`, [
+      //   user.id,
+      // ]);
 
-        await client.query('COMMIT');
-      } catch (error: any) {
-        await client.query('ROLLBACK');
-        if (error.code === '23505') {
-          throw new AppError('User with email or username already exists', 409);
-        }
-        throw error;
-      } finally {
-        client.release();
+      await client.query('COMMIT');
+    } catch (error: any) {
+      await client.query('ROLLBACK');
+      if (error.code === '23505') {
+        throw new AppError('User with email or username already exists', 409);
       }
+      throw error;
+    } finally {
+      client.release();
+    }
 
-      // Send after COMMIT; a mail failure shouldn't undo the signup
-      try {
-        await sendVerificationEmail(user.email, user.username, rawToken);
-      } catch (err) {
-        console.error('Verification email failed:', err);
-      }
+    // Send after COMMIT; a mail failure shouldn't undo the signup
+    try {
+      await sendVerificationEmail(user.email, user.username, rawToken);
+    } catch (err) {
+      console.error('Verification email failed:', err);
+    }
 
-      res.status(201).json({
-        success: true,
-        message: 'Registered. Check your email to verify your account.',
-        data: user,
-      });
+    res.status(201).json({
+      success: true,
+      message: 'Registered. Check your email to verify your account.',
+      data: user,
+    });
 
-    } catch (error) {
-      console.error(error)  ;
-      throw new AppError('Failed to register user', 500);
-    }  
+    // } catch (error) {
+    //   console.error(error)  ;
+    //   throw new AppError('Failed to register user', 500);
+    // }
   },
 );
-
 
 export const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
   const token = req.query.token;
@@ -157,7 +158,6 @@ export const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json({ success: true, message: 'Email verified' });
 });
 
-
 export const loginUser = asyncHandler(async (req: Request, res: Response) => {
   try {
   } catch (error) {}
@@ -167,8 +167,6 @@ export const logoutUser = asyncHandler(async (req: Request, res: Response) => {
   try {
   } catch (error) {}
 });
-
-
 
 export const resendEmailVerification = asyncHandler(
   async (req: Request, res: Response) => {

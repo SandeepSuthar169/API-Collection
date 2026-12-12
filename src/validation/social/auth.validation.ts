@@ -1,8 +1,5 @@
-import { string, z } from "zod";
-import type { 
-  UserLoginType, 
-  UserRole 
-} from "@/config/userhelpers";
+import { string, z } from 'zod';
+import type { UserLoginType, UserRole } from '@/config/userhelpers';
 
 export interface User {
   id: string;
@@ -23,7 +20,7 @@ export interface User {
   updated_at: Date;
 }
 
-export const userIdSchema = z.string().uuid("Invalid user ID format");
+export const userIdSchema = z.string().uuid('Invalid user ID format');
 
 export const tokenPairSchema = z.object({
   accessToken: z.string().min(1),
@@ -32,7 +29,12 @@ export const tokenPairSchema = z.object({
 
 export type TokenPair = z.infer<typeof tokenPairSchema>;
 
-export const USER_ROLES = ["MANAGER", "SUPER_ADMIN", "USER", "ADMIN"] as const satisfies readonly UserRole[];
+export const USER_ROLES = [
+  'MANAGER',
+  'SUPER_ADMIN',
+  'USER',
+  'ADMIN',
+] as const satisfies readonly UserRole[];
 
 export const createuserBodySchema = z.object({
   username: z
@@ -40,10 +42,6 @@ export const createuserBodySchema = z.object({
     .trim()
     .min(3, 'Username must be at least 3 characters')
     .max(30, 'Username must be at most 30 characters')
-    .regex(
-      /^[a-z0-9_]+$/,
-      'Username can only contain lowercase letters, numbers and underscores',
-    )
     .toLowerCase(),
 
   email: z.string().trim().toLowerCase().email('Invalid email address'),
@@ -52,10 +50,7 @@ export const createuserBodySchema = z.object({
     .string()
     .trim()
     .min(6, 'Password must be at least 8 characters')
-    .max(72, 'Password must be at most 72 characters')
-    .regex(/[a-z]/, 'Password must contain a lowercase letter')
-    .regex(/[A-Z]/, 'Password must contain an uppercase letter')
-    .regex(/[0-9]/, 'Password must contain a number'),
+    .max(72, 'Password must be at most 72 characters'),
 
   role: z.enum(USER_ROLES).default('USER'),
 });
