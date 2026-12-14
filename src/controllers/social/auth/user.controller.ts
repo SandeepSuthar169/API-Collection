@@ -8,6 +8,7 @@ import { asyncHandler } from '@/middlewares/asyncHandler.middleware';
 import {
   tokenPairSchema,
   createuserBodySchema,
+  loginuserBodySchema,
   userIdSchema,
   type TokenPair,
   type User,
@@ -58,15 +59,16 @@ export const generateAccessAndRefreshTokens = async (
 const hashToken = (token: string) =>
   crypto.createHash('sha256').update(token).digest('hex');
 
-export const registerUser = asyncHandler(async (req: Request, res: Response) => {
-  // try {
+export const registerUser = asyncHandler(
+  async (req: Request, res: Response) => {
+    // try {
     const parsedBody = createuserBodySchema.safeParse(req.body);
-    if (!parsedBody.success) throw new AppError('Invalid user body', 400);
+    if (!parsedBody.success) throw new AppError('Invalid user', 400);
 
     const email = parsedBody.data.email.toLowerCase().trim();
     const username = parsedBody.data.username.toLowerCase().trim();
     const { password } = parsedBody.data;
-    const role = parsedBody.data ;
+    const role = parsedBody.data;
 
     const existing = await pool.query(
       `SELECT 1 FROM users WHERE email = $1 OR username = $2 LIMIT 1`,
@@ -94,7 +96,7 @@ export const registerUser = asyncHandler(async (req: Request, res: Response) => 
           )
           VALUES ($1, $2, $3, $4, false, $5, $6)
           RETURNING id, username, email, role`,
-        [username, email, hashedPassword, "USER", hashToken(rawToken), expiry],
+        [username, email, hashedPassword, 'USER', hashToken(rawToken), expiry],
       );
       user = rows[0]!;
 
@@ -116,7 +118,7 @@ export const registerUser = asyncHandler(async (req: Request, res: Response) => 
       client.release();
     }
 
-    // Send after COMMIT; a mail failure shouldn't undo the signup
+    // Send verification email for email should currect.
     try {
       await sendVerificationEmail(user.email, user.username, rawToken);
     } catch (err) {
@@ -160,12 +162,54 @@ export const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
 
 export const loginUser = asyncHandler(async (req: Request, res: Response) => {
   try {
-  } catch (error) {}
+    const parsedBody = loginuserBodySchema.safeParse(req.body);
+
+    if (!parsedBody.success) throw new AppError('Invalid User', 400);
+
+    const email = parsedBody.data.email.toLowerCase().trim();
+    const password = parsedBody.data.password.trim();
+
+    const user = await pool.query(
+      `
+            SELECT * FROM users
+            WHERE email = $1`,
+      [email.toLowerCase().trim()],
+    );
+    if (!user.rows[0]) throw new AppError('User not found', 404);
+
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      user.rows[0].password,
+    );
+    if (!isPasswordValid) throw new AppError('Invalid password', 401);
+
+    const accessToken = generateAccessToken(user.rows[0]);
+    const refreshToken = generateRefreshToken(user.rows[0]);
+
+    return res.status(200).json({
+      uccess: true,
+      user: {
+        username: user.rows[0].username,
+        email: user.rows[0].email,
+        role: user.rows[0].role,
+        is_email_verified: user.rows[0].is_email_verified,
+      },
+      accessToken,
+      refreshToken,
+    });
+
+  } catch (error) {
+    console.error(error);
+    throw new AppError('Internal server error', 500);
+  }
 });
 
 export const logoutUser = asyncHandler(async (req: Request, res: Response) => {
   try {
-  } catch (error) {}
+      awa
+  } catch (error) {
+    
+  }
 });
 
 export const resendEmailVerification = asyncHandler(

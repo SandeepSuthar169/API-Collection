@@ -56,3 +56,16 @@ export const createuserBodySchema = z.object({
 });
 
 export type UserBody = z.infer<typeof createuserBodySchema>;
+
+
+
+export const loginuserBodySchema = z.object({
+  email: z.string().trim().toLowerCase().email('Invalid email address'),
+
+  password: z
+    .string()
+    .trim()
+    .min(6, 'Password must be at least 8 characters')
+    .max(72, 'Password must be at most 72 characters'),
+});
+

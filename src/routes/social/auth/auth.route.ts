@@ -2,6 +2,7 @@ import express from "express";
 import  { FWrateLimiter, FXlimiter }  from "@/limiter/fixedWindow";
 import { SLlimiter, SLrateLimiter } from "@/limiter/SlidingWindow";
 import { 
+    loginUser,
   registerUser, 
   verifyEmail
 } from "@/controllers/social/auth/user.controller";
@@ -17,5 +18,10 @@ router
 router
     .route("/verify-email")
     .get(verifyEmail);                       // e.g. http://localhost:PORT/api/v1/social/auth/verify-email
+
+router
+    .route("/login")
+    .post(loginUser)                       // e.g. http://localhost:PORT/api/v1/social/auth/login
+
 
 export default router;
