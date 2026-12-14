@@ -3,6 +3,7 @@ import  { FWrateLimiter, FXlimiter }  from "@/limiter/fixedWindow";
 import { SLlimiter, SLrateLimiter } from "@/limiter/SlidingWindow";
 import { 
     loginUser,
+  logoutUser,
   registerUser, 
   verifyEmail
 } from "@/controllers/social/auth/user.controller";
@@ -21,7 +22,10 @@ router
 
 router
     .route("/login")
-    .post(loginUser)                       // e.g. http://localhost:PORT/api/v1/social/auth/login
+    .post(loginUser)                        // e.g. http://localhost:PORT/api/v1/social/auth/login
 
-
+router
+    .route("/logout")                    
+    .post(logoutUser)                       // e.g. http://localhost:PORT/api/v1/social/auth/login
+ 
 export default router;

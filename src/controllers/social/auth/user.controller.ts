@@ -18,6 +18,7 @@ import {
   generateRefreshToken,
   type UserRow,
 } from '@/config/userhelpers';
+import { ApiResponse } from '@/utiles/ApiResponse';
 
 type TokenUser = Pick<UserRow, 'id' | 'email' | 'username' | 'role'>;
 
@@ -206,9 +207,24 @@ export const loginUser = asyncHandler(async (req: Request, res: Response) => {
 
 export const logoutUser = asyncHandler(async (req: Request, res: Response) => {
   try {
-      awa
+      await pool.query(`
+        UPDATE uses
+          SET  refresh_token = NULL
+        WHERE id = $1
+        `, [req.user?.id])
+      
+      const option = {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+      } 
+      res
+        .status(200)
+        .clearCookie("accessToken", option)
+        .clearCookie("refreshToken", option)
+        .json(new ApiResponse(200, {}, "User logged out"))
   } catch (error) {
-    
+    console.error(error);
+    throw new AppError("Internal server error", 500)
   }
 });
 
