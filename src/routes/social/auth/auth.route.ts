@@ -7,6 +7,7 @@ import {
   registerUser, 
   verifyEmail
 } from "@/controllers/social/auth/user.controller";
+import { verifyJWT } from "@/middlewares/auth.middleware";
 
 
 const router = express.Router();
@@ -26,6 +27,6 @@ router
 
 router
     .route("/logout")                    
-    .post(logoutUser)                       // e.g. http://localhost:PORT/api/v1/social/auth/login
+    .post(verifyJWT, logoutUser)            // e.g. http://localhost:PORT/api/v1/social/auth/logout
  
 export default router;

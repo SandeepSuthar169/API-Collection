@@ -27,9 +27,11 @@ declare global {
 
 export async function verifyJWT(req: Request, res: Response, next: NextFunction) {
   try {
-    const authHeader = req.headers.authorization;
-    const token = authHeader?.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
+    // const authHeader = req.headers.authorization;
 
+    const token = req.cookies?.accessToken || req.header("Authorization")?.replace("Bearer ", "");
+    console.log("verifyJWT token:", token);
+    
     if (!token) {
       return res.status(401).json({ message: "Unauthorized: token missing" });
     }

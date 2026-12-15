@@ -147,9 +147,7 @@ export const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
 
   const { rows } = await pool.query(
     `UPDATE users
-     SET is_email_verified = true,
-         email_verification_token = NULL,
-         email_verification_expiry = NULL
+     SET is_email_verified = true
      WHERE email_verification_token = $1
        AND email_verification_expiry > NOW()
      RETURNING id`,
@@ -171,9 +169,8 @@ export const loginUser = asyncHandler(async (req: Request, res: Response) => {
     const password = parsedBody.data.password.trim();
 
     const user = await pool.query(
-      `
-            SELECT * FROM users
-            WHERE email = $1`,
+        `SELECT * FROM users
+         WHERE email = $1`,
       [email.toLowerCase().trim()],
     );
     if (!user.rows[0]) throw new AppError('User not found', 404);
@@ -186,9 +183,14 @@ export const loginUser = asyncHandler(async (req: Request, res: Response) => {
 
     const accessToken = generateAccessToken(user.rows[0]);
     const refreshToken = generateRefreshToken(user.rows[0]);
+    console.log("access token:", accessToken);
+    console.log("refresh token:", refreshToken);
+    console.log("req.headers.authorization", req.headers.authorization);
+    
+    
 
     return res.status(200).json({
-      uccess: true,
+      success: true,
       user: {
         username: user.rows[0].username,
         email: user.rows[0].email,
@@ -208,7 +210,7 @@ export const loginUser = asyncHandler(async (req: Request, res: Response) => {
 export const logoutUser = asyncHandler(async (req: Request, res: Response) => {
   try {
       await pool.query(`
-        UPDATE uses
+        UPDATE users
           SET  refresh_token = NULL
         WHERE id = $1
         `, [req.user?.id])
