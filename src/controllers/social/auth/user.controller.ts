@@ -11,14 +11,15 @@ import {
   loginuserBodySchema,
   userIdSchema,
   type TokenPair,
-  type User,
 } from '@/validation/social/auth.validation';
 import {
   generateAccessToken,
   generateRefreshToken,
+  generateTemporaryToken,
   type UserRow,
 } from '@/config/userhelpers';
 import { ApiResponse } from '@/utiles/ApiResponse';
+import { cookieOptions } from "@/middlewares/auth.middleware"
 
 type TokenUser = Pick<UserRow, 'id' | 'email' | 'username' | 'role'>;
 
@@ -57,8 +58,7 @@ export const generateAccessAndRefreshTokens = async (
   }
 };
 
-const hashToken = (token: string) =>
-  crypto.createHash('sha256').update(token).digest('hex');
+const hashToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
 
 export const registerUser = asyncHandler(
   async (req: Request, res: Response) => {
@@ -169,7 +169,7 @@ export const loginUser = asyncHandler(async (req: Request, res: Response) => {
     const password = parsedBody.data.password.trim();
 
     const user = await pool.query(
-        `SELECT * FROM users
+      `SELECT * FROM users
          WHERE email = $1`,
       [email.toLowerCase().trim()],
     );
@@ -183,57 +183,98 @@ export const loginUser = asyncHandler(async (req: Request, res: Response) => {
 
     const accessToken = generateAccessToken(user.rows[0]);
     const refreshToken = generateRefreshToken(user.rows[0]);
-    console.log("access token:", accessToken);
-    console.log("refresh token:", refreshToken);
-    console.log("req.headers.authorization", req.headers.authorization);
-    
-    
 
-    return res.status(200).json({
-      success: true,
-      user: {
-        username: user.rows[0].username,
-        email: user.rows[0].email,
-        role: user.rows[0].role,
-        is_email_verified: user.rows[0].is_email_verified,
-      },
-      accessToken,
-      refreshToken,
-    });
 
+    return res
+      .status(200)
+      .cookie('accessToken', accessToken, {
+        ...cookieOptions,
+        maxAge: 15 * 60 * 1000,
+      })
+      .cookie('refreshToken', refreshToken, {
+        ...cookieOptions,
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      })
+      .json({
+        success: true,
+        user: {
+          username: user.rows[0].username,
+          email: user.rows[0].email,
+          role: user.rows[0].role,
+          is_email_verified: user.rows[0].is_email_verified,
+        },
+        accessToken,
+        refreshToken,
+      });
   } catch (error) {
     console.error(error);
     throw new AppError('Internal server error', 500);
   }
 });
 
+
 export const logoutUser = asyncHandler(async (req: Request, res: Response) => {
-  try {
-      await pool.query(`
-        UPDATE users
-          SET  refresh_token = NULL
-        WHERE id = $1
-        `, [req.user?.id])
-      
-      const option = {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-      } 
-      res
-        .status(200)
-        .clearCookie("accessToken", option)
-        .clearCookie("refreshToken", option)
-        .json(new ApiResponse(200, {}, "User logged out"))
-  } catch (error) {
-    console.error(error);
-    throw new AppError("Internal server error", 500)
-  }
+  // verifyJWT already guarantees req.user, but this keeps TypeScript and future routes safe
+  if (!req.user) throw new AppError('Unauthorized', 401);
+
+  await pool.query(
+    `UPDATE users
+     SET refresh_token = NULL
+     WHERE id = $1`,
+    [req.user.id],
+  );
+
+
+  return res
+    .status(200)
+    .clearCookie('accessToken', cookieOptions)
+    .clearCookie('refreshToken', cookieOptions)
+    .json(new ApiResponse(200, {}, 'User logged out'));
 });
 
-export const resendEmailVerification = asyncHandler(
-  async (req: Request, res: Response) => {
+export const resendEmailVerification = asyncHandler(async (req: Request, res: Response) => {
     try {
-    } catch (error) {}
+      // find user by req.user.id
+      const user = await pool.query(`
+          SELECT * FROM users
+          WHERE id = $1
+        `, [req.user?.id]
+      )
+
+      // Validate user. user exist or not
+      if(!user.rows[0]) throw new AppError("User does not exist", 404)
+
+      // Check the user verify or not user.is_email_verified
+      if(user.rows[0].is_email_verified === true) throw new AppError("User email alread verified", 400)
+
+      // Generate the hashedToken, tokenExpiry, unHashedToken
+      const { tokenExpiry, unHashedToken } = generateTemporaryToken(user.rows[0])
+      
+      //  user.emailVerificationToken = hashedToken, user.emailVerificationExpiry = tokenExpiry;
+      user.rows[0].is_email_verified = unHashedToken;
+      user.rows[0].is_email_verified = tokenExpiry;
+      
+      const rawToken = crypto.randomBytes(32).toString('hex');
+
+      // send Email for virify email
+      try {
+        await sendVerificationEmail(user.rows[0].email, user.rows[0].username, rawToken);
+
+      } catch (err) {
+        console.error('Verification email failed:', err);
+      }      
+      return res
+        .status(201)
+        .json(new ApiResponse(
+          200, 
+          {}, 
+          "Mail has been sent to your mail ID"
+        )
+      )
+    } catch (error) {
+      console.error(error);
+      throw new AppError("Internal server error", 500)
+    }
   },
 );
 

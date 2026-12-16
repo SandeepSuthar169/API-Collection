@@ -5,6 +5,7 @@ import {
     loginUser,
   logoutUser,
   registerUser, 
+  resendEmailVerification, 
   verifyEmail
 } from "@/controllers/social/auth/user.controller";
 import { verifyJWT } from "@/middlewares/auth.middleware";
@@ -28,5 +29,10 @@ router
 router
     .route("/logout")                    
     .post(verifyJWT, logoutUser)            // e.g. http://localhost:PORT/api/v1/social/auth/logout
+
+router
+    .route("/resendEmailVerification")
+    .post(verifyEmail, resendEmailVerification)  // e.g. http://localhost:PORT/api/v1/social/auth/resendEmailVerification
+
  
 export default router;

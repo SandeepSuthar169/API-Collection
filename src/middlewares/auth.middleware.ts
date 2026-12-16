@@ -26,7 +26,7 @@ declare global {
 }
 
 export async function verifyJWT(req: Request, res: Response, next: NextFunction) {
-  try {
+  // try {
     // const authHeader = req.headers.authorization;
 
     const token = req.cookies?.accessToken || req.header("Authorization")?.replace("Bearer ", "");
@@ -39,26 +39,28 @@ export async function verifyJWT(req: Request, res: Response, next: NextFunction)
     const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET as string) as {
       id: string;
     };
+    console.log("decoded", decoded);
+    
 
     // Get the user from the database.
-    const { rows } = await pool.query<AuthUser>(
-      `SELECT id, avatar_url, avatar_local_path, username, email, role,
-              login_type, is_email_verified, created_at, updated_at
-       FROM users
+    const user = await pool.query(
+      `SELECT * FROM users
        WHERE id = $1`,
       [decoded.id]
     );
+    console.log("user", user.rows[0]);
+    
 
-    const user = rows[0];
-    if (!user) {
+    
+    if (!user.rows[0]) {
       return res.status(401).json({ message: "Unauthorized: user not found" });
     }
 
-    req.user = user;
+    req.user = user.rows[0];
     next();
-  } catch (error) {
-    return res.status(401).json({ message: "Unauthorized: invalid or expired token" });
-  }
+  // } catch (error) {
+  //   return res.status(401).json({ message: "Unauthorized: invalid or expired token" });
+  // }
 }
 
 // Usage: verifyRole("ADMIN")
@@ -70,3 +72,9 @@ export function verifyRole(...allowedRoles: Array<"ADMIN" | "USER">) {
     next();
   };
 }
+
+export  const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax' as const,
+  };

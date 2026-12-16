@@ -45,7 +45,7 @@ export function generateAccessToken( user: Pick<UserRow, 'id' | 'email' | 'usern
 
   return jwt.sign(
     {
-      _id: user.id,
+      id: user.id,
       email: user.email,
       username: user.username,
       role: user.role,
@@ -60,10 +60,10 @@ export function generateRefreshToken(user: Pick<UserRow, 'id'>): string {
   const expiresIn = (process.env.REFRESH_TOKEN_EXPIRY ||
     '10d') as SignOptions['expiresIn'];
 
-  return jwt.sign({ _id: user.id }, secret, { expiresIn });
+  return jwt.sign({ id: user.id }, secret, { expiresIn });
 }
 
-export function generateTemporaryToken(): {
+export function generateTemporaryToken(p0: any): {
   unHashedToken: string;
   hashedToken: string;
   tokenExpiry: Date;
