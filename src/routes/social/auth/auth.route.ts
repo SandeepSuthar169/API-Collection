@@ -20,19 +20,19 @@ router
 
 router
     .route("/verify-email")
-    .get(verifyEmail);                       // e.g. http://localhost:PORT/api/v1/social/auth/verify-email
+    .get(SLlimiter, verifyEmail);                       // e.g. http://localhost:PORT/api/v1/social/auth/verify-email
 
 router
     .route("/login")
-    .post(loginUser)                        // e.g. http://localhost:PORT/api/v1/social/auth/login
+    .post(SLlimiter, loginUser)                        // e.g. http://localhost:PORT/api/v1/social/auth/login
 
 router
     .route("/logout")                    
-    .post(verifyJWT, logoutUser)            // e.g. http://localhost:PORT/api/v1/social/auth/logout
+    .post(SLlimiter, verifyJWT, logoutUser)            // e.g. http://localhost:PORT/api/v1/social/auth/logout
 
 router
-    .route("/resendEmailVerification")
-    .post(verifyEmail, resendEmailVerification)  // e.g. http://localhost:PORT/api/v1/social/auth/resendEmailVerification
+    .route("/resend-email-verification")
+    .post(SLlimiter, verifyJWT, resendEmailVerification)  // e.g. http://localhost:PORT/api/v1/social/auth/resend-email-verification
 
  
 export default router;

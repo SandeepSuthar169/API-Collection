@@ -1,6 +1,7 @@
 import pool from '@/db/pool';
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
 import type { Request, Response } from 'express';
 import { AppError } from '@/utiles/error.utiles';
 import { sendVerificationEmail } from '@/utiles/email';
@@ -19,9 +20,12 @@ import {
   type UserRow,
 } from '@/config/userhelpers';
 import { ApiResponse } from '@/utiles/ApiResponse';
-import { cookieOptions } from "@/middlewares/auth.middleware"
+import { cookieOptions } from '@/middlewares/auth.middleware';
 
 type TokenUser = Pick<UserRow, 'id' | 'email' | 'username' | 'role'>;
+
+const hashToken = (token: string) =>
+  crypto.createHash('sha256').update(token).digest('hex');
 
 export const generateAccessAndRefreshTokens = async (
   userId: string,
@@ -57,8 +61,6 @@ export const generateAccessAndRefreshTokens = async (
     throw new AppError('Failed to generate access and refresh tokens', 500);
   }
 };
-
-const hashToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
 
 export const registerUser = asyncHandler(
   async (req: Request, res: Response) => {
@@ -184,6 +186,8 @@ export const loginUser = asyncHandler(async (req: Request, res: Response) => {
     const accessToken = generateAccessToken(user.rows[0]);
     const refreshToken = generateRefreshToken(user.rows[0]);
 
+    console.log('accessToken', accessToken);
+    console.log('refreshToken', refreshToken);
 
     return res
       .status(200)
@@ -212,7 +216,6 @@ export const loginUser = asyncHandler(async (req: Request, res: Response) => {
   }
 });
 
-
 export const logoutUser = asyncHandler(async (req: Request, res: Response) => {
   // verifyJWT already guarantees req.user, but this keeps TypeScript and future routes safe
   if (!req.user) throw new AppError('Unauthorized', 401);
@@ -224,7 +227,6 @@ export const logoutUser = asyncHandler(async (req: Request, res: Response) => {
     [req.user.id],
   );
 
-
   return res
     .status(200)
     .clearCookie('accessToken', cookieOptions)
@@ -232,48 +234,52 @@ export const logoutUser = asyncHandler(async (req: Request, res: Response) => {
     .json(new ApiResponse(200, {}, 'User logged out'));
 });
 
-export const resendEmailVerification = asyncHandler(async (req: Request, res: Response) => {
+export const resendEmailVerification = asyncHandler(
+  async (req: Request, res: Response) => {
     try {
       // find user by req.user.id
-      const user = await pool.query(`
+      const user = await pool.query(
+        `
           SELECT * FROM users
           WHERE id = $1
-        `, [req.user?.id]
-      )
+        `,
+        [req.user?.id],
+      );
 
       // Validate user. user exist or not
-      if(!user.rows[0]) throw new AppError("User does not exist", 404)
+      if (!user.rows[0]) throw new AppError('User does not exist', 404);
 
       // Check the user verify or not user.is_email_verified
-      if(user.rows[0].is_email_verified === true) throw new AppError("User email alread verified", 400)
+      if (user.rows[0].is_email_verified === true)
+        throw new AppError('User email alread verified', 400);
 
       // Generate the hashedToken, tokenExpiry, unHashedToken
-      const { tokenExpiry, unHashedToken } = generateTemporaryToken(user.rows[0])
-      
+      const { tokenExpiry, unHashedToken } = generateTemporaryToken(
+        user.rows[0],
+      );
+
       //  user.emailVerificationToken = hashedToken, user.emailVerificationExpiry = tokenExpiry;
       user.rows[0].is_email_verified = unHashedToken;
       user.rows[0].is_email_verified = tokenExpiry;
-      
+
       const rawToken = crypto.randomBytes(32).toString('hex');
 
       // send Email for virify email
       try {
-        await sendVerificationEmail(user.rows[0].email, user.rows[0].username, rawToken);
-
+        await sendVerificationEmail(
+          user.rows[0].email,
+          user.rows[0].username,
+          rawToken,
+        );
       } catch (err) {
         console.error('Verification email failed:', err);
-      }      
+      }
       return res
         .status(201)
-        .json(new ApiResponse(
-          200, 
-          {}, 
-          "Mail has been sent to your mail ID"
-        )
-      )
+        .json(new ApiResponse(200, {}, 'Mail has been sent to your mail ID'));
     } catch (error) {
       console.error(error);
-      throw new AppError("Internal server error", 500)
+      throw new AppError('Internal server error', 500);
     }
   },
 );
@@ -281,14 +287,72 @@ export const resendEmailVerification = asyncHandler(async (req: Request, res: Re
 export const refreshAccessToken = asyncHandler(
   async (req: Request, res: Response) => {
     try {
-    } catch (error) {}
+      const incomingRefreshToken = req.cookies.refreshToken;
+      if (!incomingRefreshToken)
+        throw new AppError('Refresh token missing', 401);
+
+      const refreshTokenSecret = process.env.REFRESH_TOKEN_SECRET;
+      if (!refreshTokenSecret)
+        throw new AppError('Refresh token secret is not configured', 500);
+
+      try {
+        const decodedToken = jwt.verify(
+          incomingRefreshToken,
+          refreshTokenSecret,
+        );
+        if (typeof decodedToken === 'string' || !decodedToken.id) {
+          throw new AppError('Invalid refresh token', 401);
+        }
+
+        const user = await pool.query<UserRow>(
+          `SELECT * FROM users
+           WHERE id = $1
+           LIMIT 1`,
+          [decodedToken?.id],
+        );
+
+        if (!user.rows[0] || user.rows[0].refresh_token !== incomingRefreshToken) throw new AppError('Invalid refresh token', 401);
+
+        const { accessToken, refreshToken } = await generateAccessAndRefreshTokens(user.rows[0].id);
+
+        return res
+          .status(200)
+          .cookie('accessToken', accessToken, {
+            ...cookieOptions,
+            maxAge: 15 * 60 * 1000,
+          })
+          .cookie('refreshToken', refreshToken, {
+            ...cookieOptions,
+            maxAge: 7 * 24 * 60 * 60 * 1000,
+          })
+          .json(
+            new ApiResponse(
+              200,
+              { accessToken, refreshToken },
+              'Token refreshed',
+            ),
+          );
+      } catch (error) {
+        throw new AppError('Invalid refresh token', 401);
+      }
+    } catch (error) {
+      error instanceof AppError
+        ? res.status(error.statusCode).json({ message: error.message })
+        : res.status(500).json({ message: 'Internal server error' });
+    }
   },
 );
 
 export const forgotPasswordRequest = asyncHandler(
   async (req: Request, res: Response) => {
     try {
-    } catch (error) {}
+      const body = req.body;
+
+      
+    } catch (error) {
+      console.error(error);
+      throw new AppError('Internal server error', 500);
+    }
   },
 );
 
